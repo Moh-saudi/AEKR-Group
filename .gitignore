@@ -19,3 +19,4 @@ local.properties
 .idea/
 *.tmp
 /design.html
+.wrangler/

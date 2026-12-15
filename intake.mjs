@@ -1,5 +1,5 @@
-import { rateLimit, ipKeyGenerator } from "express-rate-limit";
 export function intake({
+  limit,
   flow,
   app,
   db,
@@ -24,14 +24,6 @@ export function intake({
       if (Array.isArray(c[k])) c[k] = c[k].filter((x) => x.active);
     return c;
   }
-  const limit = () =>
-    rateLimit({
-      windowMs: 60000,
-      limit: 12,
-      keyGenerator: (req) =>
-        req.me?.active ? "user:" + req.me.id : ipKeyGenerator(req.ip),
-      message: { error: "حاول بعد دقيقة" },
-    });
   app.get("/api/components", (req, res) =>
     res.json({
       products: products.catalog(false),

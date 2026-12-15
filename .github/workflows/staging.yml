@@ -1,0 +1,57 @@
+name: AEKR staging
+on:
+  push:
+    branches: [staging]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aekr-staging
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-staging
+          path: dist
+          retention-days: 2
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: web-staging
+          path: dist
+      - run: npm ci --ignore-scripts
+      - run: npx --yes wrangler@4.173.1 deploy
+        env:
+          CLOUDFLARE_ACCOUNT_ID: e289a805bdaf592d7c46be65b89ef28b
+          CLOUDFLARE_API_TOKEN: ${{ secrets.AEKR_STAGING_TOKEN }}
+      - name: Check protected preview
+        run: |
+          for i in {1..18}; do
+            if curl -sS https://staging.aekrgrop.net/ | grep -q 'AEKR · Staging'; then exit 0; fi
+            sleep 10
+          done
+          exit 1
