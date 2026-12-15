@@ -29,6 +29,7 @@ jobs:
           path: dist
           retention-days: 2
   deploy:
+    if: vars.AEKR_GITHUB_DEPLOY == 'true' && github.ref == 'refs/heads/staging'
     needs: verify
     runs-on: ubuntu-latest
     environment: staging
