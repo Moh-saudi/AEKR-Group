@@ -1,3 +1,4 @@
+import { previewPage } from "./preview.mjs";
 import { DurableObject } from "cloudflare:workers";
 import { createHash } from "node:crypto";
 import { registerAPI } from "./api.mjs";
@@ -123,6 +124,7 @@ async function handle(r, env) {
     r.headers.get("origin") !== url.origin
   )
     return new Response("Forbidden", { status: 403 });
+  if (r.method === "GET" && ["/mark.svg", "/social/whatsapp.svg", "/preview/mesk-vlab.png", "/preview/request.js"].includes(url.pathname)) return env.ASSETS.fetch(r);
   if (url.pathname === "/unlock" && r.method === "POST") {
     const code = String((await r.formData()).get("code") || "");
     if (authorized(code))
@@ -143,7 +145,7 @@ async function handle(r, env) {
     )
   ) {
     return new Response(
-      `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AEKR · Staging</title><style>body{font:18px/1.8 system-ui;color:#102945;background:#edf4fa;margin:12vh auto;width:min(88%,420px)}input,button{box-sizing:border-box;width:100%;padding:14px;border:1px solid #ccdae5;border-radius:12px;font:inherit;margin:6px 0}button{background:#ad123b;color:white;cursor:pointer}</style><h1>AEKR Group</h1><p>نسخة اختبار خاصة · استخدم بيانات وهمية فقط</p><form action="/unlock" method="post"><label>رمز المعاينة · Preview code<input type="password" required name="code" dir="ltr"></label><button>دخول · Open preview</button></form>${r.method === "POST" ? "رمز غير صحيح · Invalid code" : ""}</html>`,
+      previewPage(url.searchParams.get("lang") === "en", url.pathname === "/unlock" && r.method === "POST"),
       { status: 401, headers: { "Content-Type": "text/html;charset=utf-8" } },
     );
   }
