@@ -1,0 +1,290 @@
+.quickAccess,
+.quickAccess label,
+.quickAccess a,
+.guideLinks,
+.homeFaq a,
+.matches a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quickAccess label {
+  flex: 1;
+  min-width: 0;
+  background: #f1f6fa;
+  border-radius: 14px;
+  padding-inline: 18px;
+  color: #496078;
+}
+.quickAccess label:focus-within {
+  outline: 2px solid #196794;
+}
+.quickAccess input {
+  width: 100%;
+  min-width: 0;
+  background: none;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  height: 54px;
+  font-size: 16px;
+  color: #102945;
+}
+.quickAccess input:focus-visible {
+  outline: 0;
+}
+.quickAccess svg {
+  width: 22px;
+  flex: none;
+}
+.quickAccess a,
+.guideLinks a:first-child {
+  padding: 0 24px;
+  min-height: 54px;
+  border-radius: 14px;
+  font-weight: 750;
+  justify-content: center;
+}
+.quickAccess a:first-of-type,
+.guideLinks a:first-child {
+  background: #bb103c;
+  color: white;
+}
+.quickAccess a:last-child {
+  border: 1px solid #ccd9e4;
+}
+.matches {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 24px;
+  max-height: 360px;
+  overflow: auto;
+}
+.matches a {
+  padding: 12px;
+  border-bottom: 1px solid #dce4ec;
+  font-weight: 700;
+}
+.matches a:hover,
+.story .serviceItem.chosen {
+  background: #edf7fa;
+}
+.matches img {
+  width: 64px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.matches span {
+  flex: 1;
+}
+.matches small {
+  display: block;
+  font-weight: 500;
+}
+.bloodGuide,
+.groupIntro,
+.homeFaq {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 6%;
+  margin-top: clamp(12px, 3vw, 44px);
+}
+.bloodGuide {
+  background: #102945;
+  border-radius: 24px;
+  overflow: hidden;
+  color: white;
+}
+.bloodGuide > img,
+.groupIntro > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  min-height: 350px;
+  contain: size;
+}
+.bloodGuide > div {
+  padding-block: 44px;
+  padding-inline-end: 9%;
+}
+.bloodGuide b,
+.groupIntro b {
+  font: 800 13px "Manrope Variable";
+  letter-spacing: 0.15em;
+  color: #ff9dad;
+}
+.landing :is(.bloodGuide, .groupIntro, .homeFaq) h2 {
+  font-size: clamp(26px, 2.8vw, 40px);
+  line-height: 1.35;
+  margin: 12px 0 20px;
+}
+.bloodGuide ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: steps;
+  display: grid;
+  gap: 16px;
+  margin: 24px 0 32px;
+}
+.bloodGuide li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  line-height: 1.65;
+}
+.bloodGuide li:before {
+  counter-increment: steps;
+  content: counter(steps, decimal-leading-zero);
+  color: #ffacc0;
+  font: 700 16px "Manrope Variable";
+}
+.guideLinks {
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.guideLinks a {
+  display: inline-flex;
+  align-items: center;
+  color: white;
+  font-weight: 700;
+}
+.guideLinks a:first-child {
+  background: white;
+  color: #ad0e38;
+  min-height: 48px;
+}
+.groupIntro > div {
+  padding-inline-start: 7%;
+}
+.groupIntro b,
+.groupIntro a {
+  color: #ae123a;
+  font-weight: 800;
+}
+.groupIntro img {
+  border-radius: 22px;
+}
+.groupIntro p,
+.homeFaq p {
+  color: #455d74;
+  line-height: 1.9;
+  margin: 0 0 24px;
+  font-size: 18px;
+}
+.homeFaq {
+  grid-template-columns: 2fr 3fr;
+  align-items: start;
+  padding: 40px 0;
+  border-top: 1px solid #d7e2ea;
+}
+.homeFaq a {
+  font-weight: 750;
+  width: fit-content;
+}
+.homeFaq summary {
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 0;
+  font-size: 18px;
+  font-weight: 750;
+  list-style: none;
+}
+.homeFaq summary::-webkit-details-marker {
+  display: none;
+}
+.homeFaq summary:after {
+  content: "+";
+  font: 500 26px "Manrope Variable";
+  color: #b5103a;
+}
+.homeFaq details[open] summary:after {
+  content: "−";
+}
+.homeFaq details {
+  border-bottom: 1px solid #dae3ea;
+}
+.homeFaq p {
+  font-size: 16px;
+}
+@media (max-width: 850px) {
+  .quickAccess a:first-of-type {
+    display: none;
+  }
+  .bloodGuide,
+  .groupIntro,
+  .homeFaq,
+  .matches {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .bloodGuide > img,
+  .groupIntro > img {
+    height: clamp(185px, 52vw, 320px);
+    min-height: 0;
+  }
+  .bloodGuide > div {
+    padding: 4px 6% 26px;
+  }
+  .groupIntro > div {
+    padding: 0;
+  }
+  .groupIntro img {
+    grid-row: 1;
+  }
+  .groupIntro p,
+  .homeFaq summary {
+    font-size: 16px;
+  }
+  .guideLinks {
+    font-size: 14px;
+    gap: 14px;
+  }
+  .guideLinks a:first-child {
+    padding: 0 14px;
+  }
+  .quickAccess a:last-child {
+    padding: 0 10px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .quickAccess label {
+    padding-inline: 10px;
+    gap: 6px;
+  }
+  .quickAccess {
+    gap: 8px;
+  }
+  .quickAccess svg {
+    width: 18px;
+  }
+  .quickAccess input,
+  .quickAccess a:last-child {
+    height: 46px;
+    min-height: 46px;
+  }
+  .homeFaq {
+    padding: 24px 0;
+  }
+}
+.landing .homeFaq a {
+  width: max-content;
+  white-space: nowrap;
+}
+.landing .homeFaq a img {
+  width: 23px;
+  height: 23px;
+  flex: none;
+}
+.landing .homeFaq details {
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #dae3ea;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+}

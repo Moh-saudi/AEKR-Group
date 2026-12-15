@@ -1,0 +1,165 @@
+.userTools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+#language {
+  background: transparent;
+  color: #102945;
+  font-size: 14px;
+  padding: 6px 9px;
+  border: 1px solid #d2e0e9;
+  border-radius: 10px;
+}
+#language:hover {
+  background: #eaf5fc;
+}
+#account {
+  max-width: 180px;
+}
+html[lang="en"] body {
+  font-family: "Manrope Variable", "Cairo Variable", sans-serif;
+  line-height: 1.55;
+}
+html[lang="en"] button,
+html[lang="en"] .cta {
+  font-family: inherit;
+}
+html[lang="en"] .scene {
+  padding-inline: 6% 3%;
+}
+html[lang="en"] .scene img.campaign {
+  left: auto;
+  right: 0;
+  mask-image: linear-gradient(270deg, #000 77%, transparent);
+}
+html[lang="en"] .controls {
+  right: auto;
+  left: 6%;
+}
+html[lang="en"] .controls svg,
+html[lang="en"] .mobileBlood svg:last-child {
+  transform: scaleX(-1);
+}
+html[lang="en"] .mobileBlood svg:last-child {
+  margin-left: auto;
+  margin-right: 0;
+}
+html[lang="en"] #sectorMenu {
+  right: 0;
+  left: auto;
+}
+html[lang="en"] .groups button,
+html[lang="en"] #sub > *,
+html[lang="en"] footer {
+  text-align: left;
+}
+html[lang="en"] .energy .cover > img {
+  mask-image: linear-gradient(270deg, #000 15%, transparent 80%);
+}
+html[lang="en"] .hero .scene h1 {
+  font-size: clamp(38px, 4.2vw, 62px);
+  line-height: 1.1;
+}
+html[lang="en"] .story h1 {
+  font-size: clamp(32px, 3.7vw, 58px);
+  line-height: 1.15;
+}
+html[lang="en"] .story p {
+  line-height: 1.6;
+}
+html[lang="en"] .workspace button {
+  margin-right: 0;
+  margin-left: auto;
+}
+html[lang="en"] .portal .auth {
+  background:
+    linear-gradient(90deg, #eaf5fc 45%, transparent),
+    url(/photos/tracking.webp) right center/65% auto no-repeat;
+}
+html[lang="en"] .hero .scene u {
+  margin-inline: 0;
+}
+html[lang="en"] .scene .tag:before {
+  margin-left: 0;
+  margin-right: 10px;
+}
+@media (max-width: 1050px) {
+  header {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  header nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+}
+@media (max-width: 850px) {
+  html[lang="en"] .scene img.campaign {
+    mask-image: linear-gradient(#000 42%, transparent 98%);
+  }
+  html[lang="en"] .hero .scene h1 {
+    font-size: clamp(25px, 7vw, 37px);
+  }
+  html[lang="en"] .scene u:not(:first-child) {
+    margin-left: 0.24em;
+  }
+  html[lang="en"] .story.energy .cover > img {
+    mask-image: linear-gradient(black 68%, transparent);
+  }
+  html[lang="en"] .portal .auth {
+    background: #eaf5fc;
+  }
+  html[lang="en"] #services .groups strong {
+    font-size: 14px;
+  }
+  html[lang="en"] #services .groups small {
+    font-size: 10px;
+  }
+  html[lang="en"] #services #sub small {
+    font-size: 11px;
+  }
+  #account {
+    max-width: 105px;
+    padding: 5px 9px;
+  }
+  .userTools {
+    gap: 5px;
+  }
+  #language {
+    font-size: 12px;
+    padding: 6px;
+  }
+  header nav {
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+}
+@media (max-width: 410px) {
+  header .logo small {
+    display: none;
+  }
+  header .logo {
+    font-size: 20px;
+  }
+  #account {
+    max-width: 88px;
+  }
+}
+.userTools #account {
+  max-width: 150px;
+}
+.userTools a[href="#login"] {
+  white-space: nowrap;
+}
+@media (max-width: 500px) {
+  .userTools #account {
+    max-width: 100px;
+    padding: 6px 9px;
+  }
+}
+html[lang="en"] .hero .scene h1 u {
+  direction: ltr;
+}

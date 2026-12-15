@@ -1,0 +1,233 @@
+[hidden] {
+  display: none !important;
+}
+#notice {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99;
+  background: #102945;
+  color: white;
+  padding: 14px 24px;
+  border-radius: 16px;
+  width: max-content;
+  max-width: 90%;
+  box-shadow: 0 6px 22px #10294524;
+}
+#account {
+  max-width: 48%;
+  overflow-wrap: anywhere;
+}
+.portal {
+  min-height: 65vh;
+  margin: 26px auto;
+  max-width: 1150px;
+  overflow-wrap: anywhere;
+}
+.portal h1 {
+  font-size: clamp(29px, 4vw, 48px);
+  margin: 24px 0;
+}
+.portal p {
+  max-width: 650px;
+  font-size: 16px;
+}
+.workspace,
+.filters,
+.metrics {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+.workspace {
+  border-bottom: 1px solid #dde8ee;
+  padding-bottom: 12px;
+}
+.workspace button {
+  margin-right: auto;
+  color: #102945;
+  background: #eaf5fc;
+  font-size: 14px;
+  padding: 7px 15px;
+}
+.metrics > div {
+  flex: 1;
+  padding: 20px;
+  border-radius: 16px;
+  background: #edf6fa;
+  color: #355574;
+}
+.metrics strong {
+  display: block;
+  font: 800 clamp(21px, 3vw, 34px) "Manrope Variable";
+  color: #102945;
+}
+.metrics div:first-child {
+  background: #102945;
+  color: white;
+}
+.metrics div:first-child strong {
+  color: white;
+}
+.portal form {
+  align-items: flex-end;
+  gap: 12px;
+}
+.portal label {
+  font-size: 14px;
+  flex: 1;
+  min-width: 130px;
+  max-width: 100%;
+}
+.portal input,
+.portal select {
+  min-width: 0;
+  width: 100%;
+  height: 49px;
+}
+.portal [name="blood"],
+.portal [type="email"] {
+  direction: ltr;
+}
+.portal button {
+  font-size: 14px;
+  min-height: 42px;
+  padding: 8px 16px;
+}
+.portal :disabled {
+  opacity: 0.6;
+}
+.portal article {
+  gap: 13px;
+  border: 1px solid #dce6ef;
+  background: white;
+}
+.portal article > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.portal article strong {
+  flex: 1 1 150px;
+}
+.portal article form {
+  background: none;
+}
+.portal details summary {
+  font-weight: 750;
+}
+.portal .entry {
+  padding: 10px;
+  border-bottom: 1px solid #ccdce8;
+  font-size: 14px;
+}
+.portal article[data-status="done"] em {
+  background: #d5f4ec;
+  color: #135b48;
+}
+.portal article[data-status="declined"] em,
+.portal .bloodType {
+  background: #ffedf0;
+  color: #af1135;
+}
+.portal .bloodType {
+  padding: 7px 11px;
+  border-radius: 10px;
+}
+.filters > input {
+  flex: 2;
+}
+.filters label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.auth {
+  background:
+    linear-gradient(90deg, transparent 25%, #eaf5fc 58%),
+    url(/photos/tracking.webp) left center/65% auto no-repeat,
+    #eaf5fc;
+  padding: 4%;
+  border-radius: 26px;
+}
+.auth > div {
+  width: 44%;
+  background: white;
+  border-radius: 22px;
+  padding: 24px;
+}
+.auth form,
+.portal [data-act="request"] {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 24px;
+}
+.auth form {
+  grid-template-columns: 100%;
+  padding: 0;
+  background: white;
+}
+.auth h1 {
+  margin-top: 0;
+}
+.portal [data-act="request"] button {
+  grid-column: 1/-1;
+}
+@media (max-width: 800px) {
+  .auth {
+    background: #eaf5fc;
+  }
+  .auth > div {
+    width: 100%;
+    padding: 16px;
+  }
+  .metrics {
+    gap: 6px;
+  }
+  .metrics > div {
+    padding: 10px;
+    font-size: 12px;
+    min-width: 85px;
+  }
+  .metrics strong {
+    font-size: 18px;
+  }
+  .portal [data-act="request"] {
+    grid-template-columns: 100%;
+    padding: 14px;
+  }
+  .portal label {
+    flex-basis: 100%;
+  }
+  .workspace {
+    gap: 10px;
+    font-size: 14px;
+  }
+  .portal article {
+    padding: 12px;
+  }
+  .portal details {
+    padding: 10px;
+  }
+  .portal form {
+    max-width: 100%;
+  }
+  .filters > input {
+    flex-basis: 100%;
+  }
+}
+@media print {
+  header,
+  footer,
+  .workspace,
+  .portal button,
+  .portal form,
+  #notice {
+    display: none !important;
+  }
+  .portal article {
+    break-inside: avoid;
+  }
+}

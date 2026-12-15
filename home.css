@@ -1,0 +1,740 @@
+.landing {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  margin-top: 22px;
+}
+.hero {
+  position: relative;
+  background: radial-gradient(circle at 25% 40%, #fff, #e4f3fc 55%, #f0f8ff);
+  border-radius: 32px;
+  overflow: hidden;
+}
+.scene {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3% 6% 7% 3%;
+  height: clamp(485px, 44vw, 605px);
+  animation: appear 0.55s ease;
+}
+.scene > div:first-child {
+  width: 53%;
+}
+.scene h1 {
+  font-size: clamp(46px, 5vw, 74px);
+  margin: 10px 0;
+}
+
+.scene {
+  position: relative;
+  isolation: isolate;
+  background: #edf5f8;
+}
+.scene img.campaign {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, #000 77%, transparent);
+}
+.scene > div:first-child {
+  width: 46%;
+}
+.scene .tag {
+  font: 800 14px "Manrope Variable";
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+.scene .tag:before {
+  content: "";
+  display: inline-block;
+  width: 28px;
+  height: 3px;
+  background: currentColor;
+  vertical-align: middle;
+  margin-right: 10px;
+}
+.controls,
+.partners,
+.belt,
+.belt div,
+.belt span,
+.mobileBlood,
+#founder,
+#sub small {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.controls {
+  position: absolute;
+  bottom: 5%;
+  right: 6%;
+}
+.controls button,
+.groups button,
+#sub button,
+.close {
+  background: transparent;
+  color: inherit;
+  padding: 0;
+}
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+.controls svg {
+  width: 18px;
+}
+.controls .dot {
+  width: 12px;
+}
+.dot:after {
+  content: "";
+  height: 6px;
+  width: 100%;
+  background: #8aa7bd;
+  border-radius: 12px;
+}
+.controls .dot[aria-current="true"] {
+  width: 32px;
+}
+.dot[aria-current="true"]:after {
+  background: #ca153e;
+}
+.mobileBlood {
+  display: none;
+}
+.partners {
+  gap: 4%;
+  border-bottom: 1px solid #dae6ef;
+  padding-bottom: 26px;
+}
+.partners strong {
+  font-size: 20px;
+  white-space: nowrap;
+}
+.partners small {
+  display: block;
+  font-size: 12px;
+  color: #59748a;
+}
+.mask {
+  overflow: hidden;
+  mask-image: linear-gradient(90deg, transparent, #000 7% 93%, transparent);
+}
+.belt {
+  width: max-content;
+  direction: ltr;
+  gap: 0;
+  animation: roll 44s linear infinite;
+}
+.paused .belt,
+.mask:hover .belt {
+  animation-play-state: paused;
+}
+.belt div {
+  gap: 58px;
+  padding-right: 58px;
+}
+.belt span {
+  direction: rtl;
+  font-weight: 800;
+  color: #61778b;
+}
+.belt svg {
+  width: 35px;
+  height: 35px;
+}
+.belt img {
+  width: 128px;
+  height: 64px;
+  object-fit: contain;
+  background: transparent;
+}
+@keyframes roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.mask {
+  direction: ltr;
+}
+@keyframes appear {
+  from {
+    opacity: 0.25;
+    transform: translateY(5px);
+  }
+}
+#services,
+#founder {
+  scroll-margin: 16px;
+}
+.landing h2 {
+  font-size: 30px;
+  margin: 0 0 18px;
+}
+.groups,
+#sub {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.groups button,
+#sub > * {
+  border: 1px solid #d6e3ec;
+  padding: 20px;
+  display: grid;
+  text-align: right;
+  gap: 3px;
+  border-radius: 18px;
+}
+.groups button {
+  font-size: 20px;
+}
+.groups svg {
+  margin-bottom: 12px;
+  width: 30px;
+  height: 30px;
+}
+.groups small {
+  font: 600 13px "Manrope Variable";
+  opacity: 0.8;
+}
+.groups button[aria-pressed="true"] {
+  background: #102945;
+  color: white;
+  border-color: #102945;
+}
+.groups button:hover,
+#sub button:hover {
+  border-color: #ca153e;
+}
+#sub {
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+#sub button {
+  padding: 16px;
+  background: #f4f9fc;
+}
+#sub small {
+  gap: 5px;
+  color: #43627a;
+}
+#sub small svg {
+  width: 17px;
+}
+#sub .blood,
+.mobileBlood {
+  background: #ca153e;
+  color: white;
+}
+#sub .blood small {
+  color: white;
+}
+#founder {
+  background: #eaf5fc;
+  border-radius: 24px;
+  gap: 6%;
+  padding: 4%;
+}
+.portrait {
+  width: 25%;
+  text-align: center;
+  color: #517089;
+  flex-shrink: 0;
+}
+.portrait svg,
+.portrait img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 330px;
+  object-fit: contain;
+  stroke-width: 0.6;
+}
+#founder p {
+  max-width: 750px;
+  white-space: pre-line;
+}
+
+dialog {
+  border: none;
+  border-radius: 22px;
+  color: #102945;
+  padding: 32px;
+}
+dialog::backdrop {
+  background: #10294588;
+}
+.close {
+  color: #ca153e;
+}
+@media (max-width: 850px) {
+  .landing {
+    gap: 16px;
+    margin-top: 12px;
+  }
+  .hero {
+    border-radius: 21px;
+  }
+
+  .scene {
+    height: 440px;
+    align-items: flex-end;
+    padding: 0 6% 52px;
+    background: #0c2339;
+    color: white;
+  }
+  .scene img.campaign {
+    width: 100%;
+    height: 76%;
+    object-position: center 40%;
+    mask-image: linear-gradient(#000 49%, transparent 100%);
+  }
+  .scene > div:first-child {
+    width: 100%;
+  }
+  .scene h1 {
+    font-size: clamp(27px, 7.2vw, 38px);
+    line-height: 1.33;
+    margin: 6px 0;
+  }
+  .scene h1 br {
+    display: none;
+  }
+  .scene u {
+    color: #ff96a8;
+    margin-right: 0.2em;
+  }
+  .scene p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: white;
+    margin: 0;
+    max-width: 490px;
+  }
+  .scene .cta,
+  .scene .tag {
+    display: none;
+  }
+  .controls {
+    bottom: 9px;
+    color: white;
+  }
+  .controls .dot[aria-current="true"]:after {
+    background: #ff96a8;
+  }
+  .mobileBlood {
+    display: flex;
+    padding: 14px 20px;
+    border-radius: 16px;
+    font-size: 18px;
+  }
+  .mobileBlood svg:last-child {
+    margin-right: auto;
+  }
+  .partners {
+    order: 3;
+    padding: 18px 0;
+  }
+  #founder {
+    order: 4;
+  }
+  .groups,
+  #sub {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .groups button,
+  #sub button,
+  #sub .blood {
+    font-size: 15px;
+    padding: 12px;
+  }
+  .groups svg {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 4px;
+  }
+  .groups small {
+    font-size: 11px;
+  }
+  .landing h2 {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+  #sub small {
+    font-size: 11px;
+  }
+
+  .portrait {
+    font-size: 12px;
+  }
+  #founder p {
+    font-size: 14px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    animation: none;
+  }
+}
+
+footer {
+  padding: 0;
+  margin-top: clamp(36px, 6vw, 80px);
+  text-align: right;
+}
+.signature,
+.footerLinks,
+.networks,
+.credit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.signature {
+  padding: 36px 0;
+  color: #102945;
+}
+.signature .logo img {
+  width: 36px;
+  height: 36px;
+}
+.footerLinks {
+  gap: clamp(14px, 2vw, 34px);
+  font-size: 15px;
+}
+.footerLinks a:hover,
+.tools a:hover {
+  color: #ca153e;
+}
+.networks {
+  gap: 17px;
+}
+.networks > * {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+}
+.networks img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.networks [alt="YouTube"] {
+  width: 33px;
+}
+.networks a:hover {
+  transform: translateY(-3px);
+}
+.credit {
+  border-top: 1px solid #e0e9ef;
+  padding: 18px 0 26px;
+  color: #526980;
+  font-size: 13px;
+}
+.credit bdi {
+  font: 800 14px "Manrope Variable";
+  color: #102945;
+  margin-inline: 5px;
+}
+.tools:not(:empty) {
+  margin-bottom: 20px;
+}
+@media (max-width: 900px) {
+  .signature {
+    flex-direction: column;
+    padding: 28px 0 16px;
+    gap: 16px;
+  }
+  .footerLinks,
+  .credit {
+    justify-content: center;
+    gap: 12px;
+  }
+  .footerLinks {
+    font-size: 14px;
+  }
+  .credit {
+    font-size: 12px;
+  }
+  .networks {
+    gap: 24px;
+  }
+  .tools {
+    text-align: center;
+  }
+}
+.sectorNav {
+  position: relative;
+  z-index: 10;
+}
+#sectorToggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: none;
+  color: inherit;
+  padding: 6px 0;
+  font: inherit;
+  font-weight: 700;
+}
+#sectorToggle:after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+  transition: transform 0.25s;
+}
+#sectorToggle[aria-expanded="true"]:after {
+  transform: rotate(135deg);
+}
+#sectorToggle:hover,
+.sectorNav:has(.active) #sectorToggle,
+#sectorToggle[aria-expanded="true"] {
+  color: #bc1540;
+}
+#sectorMenu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  width: 235px;
+  max-width: 80vw;
+  background: white;
+  padding: 8px;
+  border: 1px solid #dce7ef;
+  border-radius: 17px;
+  box-shadow: 0 14px 38px #10294522;
+}
+#sectorMenu a {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-radius: 10px;
+}
+#sectorMenu a:hover,
+#sectorMenu a:focus-visible {
+  background: #eff6fa;
+}
+#sectorMenu svg {
+  width: 21px;
+}
+.hero {
+  --tone: #bb113d;
+  --soft: #ffafbe;
+  --motion: closeup;
+  touch-action: pan-y pinch-zoom;
+}
+.hero[data-sector="living"] {
+  --tone: #844022;
+  --soft: #ffd3ab;
+  --motion: glide;
+  --paper: #faf0e5;
+}
+.hero[data-sector="marketplace"] {
+  --tone: #a31135;
+  --soft: #ffc2cc;
+  --motion: unfold;
+  --paper: #ffefed;
+}
+.hero[data-sector="energy"] {
+  --tone: #115d70;
+  --soft: #ffdb92;
+  --motion: sunrise;
+  --paper: #e3f3f5;
+}
+.hero .scene {
+  overflow: hidden;
+}
+.hero .scene .cta {
+  background: var(--tone);
+}
+.hero .scene .cta:hover {
+  background: #102945;
+}
+@media (min-width: 851px) {
+  .hero .scene {
+    background: var(--paper, #edf5f8);
+  }
+  .hero .scene u,
+  .hero .tag {
+    color: var(--tone);
+  }
+  .hero .dot[aria-current="true"]:after {
+    background: var(--tone);
+  }
+  .hero .scene h1 {
+    font-size: clamp(43px, 4.7vw, 68px);
+  }
+}
+@media (max-width: 850px) {
+  .hero .scene {
+    height: clamp(470px, 63vh, 530px);
+    background: linear-gradient(0deg, #0b2238 25%, #142939);
+  }
+  .hero .scene img.campaign {
+    height: 69%;
+    mask-image: linear-gradient(#000 42%, transparent 98%);
+  }
+  .hero .scene .cta {
+    display: inline-block;
+    margin-top: 13px;
+    padding: 7px 16px;
+    background: white;
+    color: #102945;
+  }
+  .hero .scene .cta:hover {
+    background: var(--soft);
+  }
+  .hero .scene u {
+    color: var(--soft);
+  }
+  .hero .controls .dot[aria-current="true"]:after {
+    background: var(--soft);
+  }
+  .hero .controls {
+    gap: 9px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #sectorMenu:not([hidden]) {
+    animation: arrive 0.23s ease-out;
+  }
+  .hero .scene img {
+    animation: var(--motion) 6.4s ease-out both;
+  }
+  .paused .scene img {
+    animation: none;
+  }
+  .hero .scene h1,
+  .hero .scene p,
+  .hero .scene .cta {
+    animation: arrive 0.6s both;
+  }
+  .hero .scene p {
+    animation-delay: 0.12s;
+  }
+  .hero .scene .cta {
+    animation-delay: 0.2s;
+  }
+  .hero .scene u {
+    display: inline-block;
+    animation: wordReveal 0.7s 0.1s both;
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes wordReveal {
+  from {
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes closeup {
+  from {
+    transform: scale(1.09);
+  }
+}
+@keyframes glide {
+  from {
+    transform: scale(1.12) translateX(-4%);
+  }
+  to {
+    transform: scale(1.12) translateX(4%);
+  }
+}
+@keyframes unfold {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  12% {
+    clip-path: inset(0);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes sunrise {
+  from {
+    transform: scale(1.12) translateY(5%);
+    filter: brightness(0.7);
+  }
+  to {
+    transform: scale(1.03);
+    filter: brightness(1.05);
+  }
+}
+.waIcon,
+.story img.waIcon {
+  display: inline-block;
+  vertical-align: middle;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+}
+#sub .waIcon {
+  width: 19px;
+  height: 19px;
+}
+.channels {
+  width: min(92%, 390px);
+  padding: 25px;
+}
+.channels h2 {
+  font-size: 22px;
+  margin: 16px 0;
+}
+.channels .contact {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.channels .waLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: #e4f8ed;
+  color: #07563e;
+  padding: 12px;
+  border-radius: 14px;
+}
+.channels a.waLink:hover {
+  background: #cbf2dc;
+}
+.channels button.waLink {
+  cursor: not-allowed;
+}
+.channels .internal {
+  padding: 10px 0;
+  border-top: 1px solid #dae6ef;
+}
+.channels small {
+  color: #486178;
+}
+@media (max-width: 480px) {
+  .storyAction {
+    flex-wrap: wrap;
+  }
+}
+

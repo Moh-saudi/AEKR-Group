@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><link rel="icon" href="/mark.svg" /><title>AEKR Group | مجموعة AEKR</title>
+  <body>
+    <header>
+      <a class="logo" href="#home" dir="ltr"
+        ><img alt="" src="/mark.svg" style="width: 36px; height: 36px" /> AEKR
+        <small>Group</small></a
+      >
+      <nav>
+        <a href="#home">الرئيسية</a><a href="#about">من نحن</a
+        ><a href="#track">طلباتي</a>
+        <div class="sectorNav">
+          <button
+            id="sectorToggle"
+            aria-controls="sectorMenu"
+            aria-expanded="false"
+          >
+            خدماتنا
+          </button>
+          <div id="sectorMenu" hidden></div>
+        </div>
+        <a hidden href="#founder">المؤسس</a>
+      </nav>
+      <div class="userTools">
+        <button id="language" type="button">English</button
+        ><span id="account"><a href="#login">تسجيل الدخول</a></span>
+      </div>
+    </header>
+    <div id="notice" role="status" hidden></div>
+    <main></main>
+    <footer>
+      <div id="social"></div>
+      <div class="tools"></div>
+    </footer>
+    <script type="module" src="/main.js"></script>
+  </body>
+</html>
