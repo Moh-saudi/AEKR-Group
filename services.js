@@ -23,7 +23,7 @@ export function services(groups, icon) {
   return `<div id="services">
 <div class="serviceHead"><h2>${tr("خدماتنا")}</h2><button class="customize" aria-expanded="false" aria-controls="settings">${tr("تغيير التصميم والحركة")}　＋</button></div>
 <div id="settings" hidden><div><b>${tr("التصميم")}</b>${options(layouts, "layout")}</div><div><b>${tr("حركة النص")}</b>${options(motions, "motion")}</div><small>${tr("اختيارك محفوظ على هذا الجهاز فقط")}</small></div>
-<div class="collection"><div class="groups">${groups.map(([ar, en, i], n) => `<button data-group="${n}" aria-label="${ar} AEKR ${en}" aria-controls="sub"><div class="shot" style="background-image:url(/platforms/${catalog[n].key}.webp)"></div><div class="symbol">${icon(i)}</div><strong>${ar}</strong><small dir="ltr">${groups[n][3].length} ${english ? "services" : "خدمات"}</small></button>`).join("")}</div>
+<div class="collection"><div class="groups">${groups.map(([ar, , i], n) => `<button data-group="${n}" aria-label="${ar}" aria-controls="sub"><div class="shot" style="background-image:url(/platforms/${catalog[n].key}.webp)"></div><div class="symbol">${icon(i)}</div><strong>${ar}</strong><small>${groups[n][3].length} ${english ? "services" : "خدمات"}</small></button>`).join("")}</div>
 <div class="selection"><div class="feature"></div><div class="caption" aria-live="polite"></div><div id="sub"></div></div></div></div>`;
 }
 export function setup(root, groups, choose) {

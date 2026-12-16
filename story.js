@@ -11,7 +11,7 @@ const about = [
   tr("مجموعة واحدة،"),
   say("ست منصات", "six platforms"),
   say(
-    "تجمع AEKR بين السياحة والطاقة والتجارة والخدمات الطبية والسكن وتنسيق الدم. اختر المنصة التي تناسب احتياجك للوصول إلى خدماتها.",
+    "تجمع المجموعة بين السياحة والطاقة والتجارة والخدمات الطبية والسكن وتنسيق الدم. اختر المنصة التي تناسب احتياجك للوصول إلى خدماتها.",
     "AEKR brings together travel, energy, commerce, healthcare, living and blood coordination. Explore each platform to find the service you need.",
   ),
   tr("كيف نعمل معك؟"),

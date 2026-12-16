@@ -163,3 +163,8 @@ html[lang="en"] .scene .tag:before {
 html[lang="en"] .hero .scene h1 u {
   direction: ltr;
 }
+
+html[lang="ar"] :is(.scene .tag, .bloodGuide b, .groupIntro b, .logo small) {
+  font-family: "Cairo Variable", sans-serif;
+  letter-spacing: normal;
+}

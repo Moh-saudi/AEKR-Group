@@ -1116,8 +1116,7 @@ async function render() {
     .forEach((a) => a.classList.toggle("active", a.hash === "#" + p));
   main.classList.toggle("portal", !landing);
   document.title =
-    (Object.hasOwn(stories, p) ? stories[p][0] : tr("مجموعة AEKR")) +
-    " | AEKR Group";
+    (Object.hasOwn(stories, p) ? stories[p][0] + " | " : "") + tr("مجموعة AEKR");
   if (Object.hasOwn(stories, p)) {
     story(main, p);
     return;

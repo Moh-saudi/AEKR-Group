@@ -11,6 +11,11 @@ export function localTopic(value) {
 const html = document.documentElement;
 html.lang = english ? "en" : "ar";
 html.dir = english ? "ltr" : "rtl";
+if (!english) {
+  const logo = document.querySelector("header .logo");
+  logo.dir = "rtl";
+  logo.replaceChildren(logo.querySelector("img"), Object.assign(document.createElement("small"), { textContent: "مجموعة" }), "AEKR");
+}
 const switcher = document.getElementById("language");
 switcher.lang = english ? "ar" : "en";
 switcher.textContent = english ? "العربية" : "English";

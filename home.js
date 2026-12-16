@@ -88,7 +88,7 @@ window.addEventListener("hashchange", () => channel.close());
 
 const groups = catalog.map((c, i) => [
   tr(c.name),
-  c.brand,
+  english ? "AEKR " + c.brand : c.brandAr,
   [Plane, Zap, ShoppingBag, HeartPulse, House, Droplet][i],
   c.items.map((item) => tr(item.label)),
 ]);
@@ -152,7 +152,7 @@ function footer() {
     })
     .join("");
   document.querySelector("#social").innerHTML =
-    `<div class="signature"><a href="#home" class="logo" dir="ltr"><img src="/mark.svg" alt="" width="36" height="36">AEKR <small>Group</small></a><div class="footerLinks"><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${waIcon} ${tr("تواصل معنا")}</a></div><div class="networks" dir="ltr">${icons}</div></div><div class="credit"><span dir="ltr">© ${new Date().getFullYear()} AEKR Group</span><span>${tr("من تصميم")} <bdi>mesk - Vlab qatar</bdi></span></div>`;
+    `<div class="signature"><a href="#home" class="logo" dir="${english ? "ltr" : "rtl"}"><img src="/mark.svg" alt="" width="36" height="36">${english ? "AEKR <small>Group</small>" : "<small>مجموعة</small> AEKR"}</a><div class="footerLinks"><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${waIcon} ${tr("تواصل معنا")}</a></div><div class="networks" dir="ltr">${icons}</div></div><div class="credit"><span>© ${new Date().getFullYear()} ${tr("مجموعة AEKR")}</span><span>${tr("من تصميم")} <bdi>${english ? "Mesk – Vlab Qatar" : "مسك – في لاب قطر"}</bdi></span></div>`;
   document.querySelector(".footerLinks [data-service]").onclick = () =>
     sessionStorage.removeItem("service");
 }
@@ -204,7 +204,7 @@ ${highlights()}<div id="founder"></div></div>`;
     const [key, title, accent, copy] = slides[current];
     q(".hero").dataset.sector = key;
     q(".scene").innerHTML =
-      `<div><b class="tag" dir="ltr">AEKR ${groups[current][1]}</b><h1>${accent ? title + "<br>" : ""}<u>${accent || title}</u></h1><p>${copy}</p><a class="cta" href="#${key}" aria-label="${tr("اعرف المزيد عن")} ${title} ${accent}">${tr("اعرف المزيد")}　${tr("←")}</a></div><img class="campaign" src="/platforms/${key}.webp" alt="" fetchpriority="high">`;
+      `<div><b class="tag">${groups[current][1]}</b><h1>${accent ? title + "<br>" : ""}<u>${accent || title}</u></h1><p>${copy}</p><a class="cta" href="#${key}" aria-label="${tr("اعرف المزيد عن")} ${title} ${accent}">${tr("اعرف المزيد")}　${tr("←")}</a></div><img class="campaign" src="/platforms/${key}.webp" alt="" fetchpriority="high">`;
     root
       .querySelectorAll(".dot")
       .forEach((el, i) => el.setAttribute("aria-current", i === current));

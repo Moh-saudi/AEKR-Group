@@ -120,12 +120,12 @@ export function highlights() {
   const contact = tr("تواصل مع الإدارة");
   return `<div class="bloodGuide">
  <img loading="lazy" src="/photos/blood.webp" alt="">
- <div><b dir="ltr">AEKR BLOOD</b><h2>${t("كيف تنسّق طلب الدم؟", "How to request blood")}</h2>
+ <div><b>${t("تنسيق الدم ومشتقاته","AEKR BLOOD")}</b><h2>${t("كيف تنسّق طلب الدم؟", "How to request blood")}</h2>
  <ol>${steps.map((s) => `<li>${s}</li>`).join("")}</ol>
  <div class="guideLinks"><a href="#new">${t("ابدأ طلب الدم", "Start a request")} ${arrow}</a><a href="#track">${t("تابع طلبك", "Track your request")}</a></div></div></div>
- <div class="groupIntro"><div><b dir="ltr">AEKR GROUP</b>
+ <div class="groupIntro"><div><b>${t("مجموعة AEKR","AEKR GROUP")}</b>
  <h2>${t("من نحن", "About us")}</h2>
- <p>${t("تجمع AEKR ست منصات في مكان واحد. يمكنك تنسيق طلب دم ومتابعته، أو التواصل مع فريقنا بشأن الرعاية الطبية والسكن والسفر والتجارة ومشروعات الطاقة.", "AEKR brings six platforms together. Coordinate a blood request and follow its progress, or speak with our team about healthcare, housing, travel, commerce and energy projects.")}</p>
+ <p>${t("تجمع المجموعة ست منصات في مكان واحد. يمكنك تنسيق طلب دم ومتابعته، أو التواصل مع فريقنا بشأن الرعاية الطبية والسكن والسفر والتجارة ومشروعات الطاقة.", "AEKR brings six platforms together. Coordinate a blood request and follow its progress, or speak with our team about healthcare, housing, travel, commerce and energy projects.")}</p>
  <a href="#about">${t("تعرّف على المجموعة", "Meet AEKR Group")} ${arrow}</a></div>
  <img loading="lazy" src="/photos/about.webp" alt=""></div>
  <div class="homeFaq"><div><h2>${t("أسئلة شائعة", "Frequently asked questions")}</h2>

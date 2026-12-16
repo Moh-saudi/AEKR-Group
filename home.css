@@ -56,7 +56,7 @@
   height: 3px;
   background: currentColor;
   vertical-align: middle;
-  margin-right: 10px;
+  margin-inline-end: 10px;
 }
 .controls,
 .partners,

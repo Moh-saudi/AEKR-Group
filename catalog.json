@@ -1,6 +1,7 @@
 [
   {
     "key": "tourism",
+    "brandAr": "السفر والسياحة",
     "brand": "Tourism",
     "name": "خدمات السياحة",
     "headline": [
@@ -49,8 +50,9 @@
   },
   {
     "key": "energy",
+    "brandAr": "مشروعات الطاقة في مصر",
     "brand": "Energy for Egypt",
-    "name": "AEKR Energy for Egypt",
+    "name": "الطاقة والمشروعات في مصر",
     "headline": [
       [
         "الطاقة",
@@ -107,6 +109,7 @@
   },
   {
     "key": "marketplace",
+    "brandAr": "منصة التجارة",
     "brand": "Marketplace",
     "name": "منصة التجارة والتسويق",
     "headline": [
@@ -170,6 +173,7 @@
   },
   {
     "key": "healthcare",
+    "brandAr": "الرعاية الصحية",
     "brand": "Healthcare",
     "name": "الخدمات الطبية الشاملة",
     "headline": [
@@ -223,8 +227,9 @@
   },
   {
     "key": "living",
+    "brandAr": "الخدمات السكنية",
     "brand": "Living",
-    "name": "AEKR Living",
+    "name": "السكن والعقارات",
     "headline": [
       [
         "السكن",
@@ -271,8 +276,9 @@
   },
   {
     "key": "blood",
+    "brandAr": "خدمات الدم",
     "brand": "Blood",
-    "name": "AEKR Blood",
+    "name": "تنسيق الدم ومشتقاته",
     "headline": [
       [
         "تنسيق",
