@@ -126,7 +126,7 @@ async function handle(r, env) {
     return url.pathname === "/unlock"
       ? new Response(null, {
           status: 303,
-          headers: { Location: url.searchParams.get("lang") === "en" ? "/?lang=en" : "/" },
+          headers: { Location: url.searchParams.get("lang") === "en" ? "/?lang=en&access=blocked" : "/?access=blocked" },
         })
       : new Response("Forbidden", { status: 403 });
   if (r.method === "GET" && ["/mark.svg", "/social/whatsapp.svg", "/preview/mesk-vlab.png", "/preview/request.js"].includes(url.pathname)) return env.ASSETS.fetch(r);
@@ -150,7 +150,12 @@ async function handle(r, env) {
     )
   ) {
     return new Response(
-      previewPage(url.searchParams.get("lang") === "en", url.pathname === "/unlock" && r.method === "POST"),
+      previewPage(
+        url.searchParams.get("lang") === "en",
+        url.pathname === "/unlock" && r.method === "POST"
+          ? "invalid"
+          : url.searchParams.get("access") === "blocked" ? "blocked" : null,
+      ),
       { status: 401, headers: { "Content-Type": "text/html;charset=utf-8" } },
     );
   }

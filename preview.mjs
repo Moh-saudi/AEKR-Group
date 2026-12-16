@@ -1,5 +1,9 @@
-export function previewPage(en, invalid) {
+export function previewPage(en, error) {
+
   const t = (ar, english) => en ? english : ar;
+  const message = error === "blocked"
+    ? t("تعذّر التحقق من طلب الدخول. افتح الموقع في متصفحك وحاول مجددًا.", "We couldn’t verify your request. Open the site in your browser and try again.")
+    : t("رمز الدخول غير صحيح. راجع الرمز وحاول مجددًا.", "Incorrect access code. Check your code and try again.");
   const lang = t("ar","en");
   return `<!doctype html>
 <html lang="${lang}" dir="${t("rtl","ltr")}">
@@ -42,7 +46,10 @@ summary:after{content:"+";margin-inline-start:auto}
 details[open] summary:after{content:"−"}
 details button{background:#087450}
 aside{text-align:center;margin-top:12px;color:#536a7b;font-size:14px}
-[role=alert]{color:#b61440}
+[role=alert]{margin-top:12px;padding:12px 15px;border-inline-start:4px solid #b61440;border-radius:8px;background:#fff2f5;color:#85102f;font-size:15px}
+[role=alert] strong{display:block}
+[role=alert] a{color:inherit;font-weight:600;text-underline-offset:3px}
+details{scroll-margin-top:18px}
 :focus-visible{outline:3px solid #439ddd;outline-offset:3px}
 @media(max-width:760px){body{padding:14px}main{grid-template-columns:100%;max-width:490px;border-radius:20px}header,section{padding:23px;gap:18px}header p{margin-bottom:0}footer img{width:153px;margin-bottom:6px}footer{font-size:13px}h1{margin:4px 0;font-size:28px}h2{font-size:23px}input{font-size:16px}}
 </style>
@@ -59,11 +66,11 @@ ${t("تتولى مسك وVlab AI في قطر تصميم تجربة المستخ�
 <h2>${t("دخول المعاينة","Open preview")}</h2>
 <p>${t("للاختبار فقط. رجاءً لا تُدخل بيانات مرضى حقيقية.","For testing only. Please use fictional patient data.")}</p>
 <form method="post" action="/unlock?lang=${lang}">
-<label>${t("رمز الدخول","Access code")}<input type="password" required name="code" dir="ltr" autocomplete="current-password"></label>
-${invalid ? '<div role="alert">'+t("الرمز غير صحيح. حاول مرة أخرى.","Invalid code. Please try again.")+'</div>' : ""}
+<label>${t("رمز الدخول","Access code")}<input type="password" required name="code" dir="ltr" autocomplete="current-password" ${error ? 'aria-describedby="access-error"' : ""}></label>
+${error ? `<div role="alert" id="access-error"><strong>${message}</strong><a href="#contact">${t("تواصل مع الإدارة عبر واتساب للحصول على رمز الدخول","Contact management on WhatsApp for an access code")}</a></div>` : ""}
 <button>${t("دخول الموقع","Enter site")}</button></form>
-<details>
-<summary><img width="24" src="/social/whatsapp.svg" alt="">${t("اطلب رمز الدخول عبر واتساب","Request a code via WhatsApp")}</summary>
+<details id="contact" ${error ? "open" : ""}>
+<summary><img width="24" src="/social/whatsapp.svg" alt="">${t("تواصل مع الإدارة عبر واتساب","Contact management via WhatsApp")}</summary>
 <form id="request" method="post">
 <label>${t("الاسم الكامل","Full name")}<input required autocomplete="name" maxlength="80" id="person" pattern=".*\\S.*"></label>
 <label>${t("رقم الهاتف مع كود الدولة","Phone with country code")}<input required type="tel" autocomplete="tel" dir="ltr" maxlength="22" id="phone"></label>

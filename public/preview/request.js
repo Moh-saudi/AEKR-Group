@@ -21,3 +21,8 @@ form.addEventListener("submit", (event) => {
   ].filter(Boolean).join("\n");
   window.open("https://wa.me/97470542458?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
 });
+
+document.querySelector("#access-error a")?.addEventListener("click", () => {
+  document.querySelector("#contact").open = true;
+  form.querySelector("#person").focus({ preventScroll: true });
+});
