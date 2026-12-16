@@ -20,3 +20,7 @@ local.properties
 *.tmp
 /design.html
 .wrangler/
+
+AEKR-testing.json
+AEKR-archive-key.txt
+staging-access.txt

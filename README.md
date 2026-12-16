@@ -32,3 +32,5 @@ Request information and uploaded documents are stored in group.sqlite in the loc
  
 ### Cloudflare staging
 The main branch deploys to staging.aekrgrop.net. In Cloudflare Workers Builds select Worker `aekr`, production branch `main`, repository root, build `npm run build` and deploy `npx wrangler@4.173.1 deploy --config wrangler.jsonc`. Disable non-production builds for this Worker. GitHub Actions verifies pushes. Only if replacing Workers Builds with GitHub Actions, set repository variable AEKR_GITHUB_DEPLOY=true and configure AEKR_STAGING_TOKEN as a GitHub staging environment secret with access to the AEKR account and aekrgrop.net only. Use Node 24. Build with npm ci and npm run build. Test locally with npx wrangler@4.173.1 dev --local. This preview uses an independent SQLite-backed Durable Object. Never enter patient data or production credentials. Access requires the private preview code. The repository only stores verifiers. The bootstrap administrator is created once on an empty store. Rotate its password through the account UI.
+
+[دليل حسابات الاختبار وروابط لوحات التحكم](docs/TEST-ACCOUNTS.md)
