@@ -91,7 +91,6 @@ const groups = catalog.map((c, i) => [
   tr(c.name),
   english ? "AEKR " + c.brand : c.brandAr,
   [Plane, Zap, ShoppingBag, HeartPulse, House, Droplet][i],
-  c.items.map((item) => tr(item.label)),
 ]);
 const slides = catalog.map((c) => [
   c.key,
@@ -276,23 +275,7 @@ ${highlights()}<div id="founder"></div></div>`;
   );
   show(5);
   run();
-  function choose(n) {
-    root
-      .querySelectorAll("[data-group]")
-      .forEach((b, i) => b.setAttribute("aria-pressed", n === i));
-    q("#sub").innerHTML = groups[n][3]
-      .map((s, i) =>
-        catalog[n].key === "blood" && i === 3
-          ? `<a class="blood" href="#track">${s}<small>${tr("طلباتي")} ${tr("←")}</small></a>`
-          : catalog[n].key === "blood" && (i === 2 || i === 5)
-            ? `<a class="blood" href="#new">${icon(Droplet)} ${i === 5 ? (english ? "Request components" : "طلب مشتقات الدم") : tr("طلب الدم")} <small>${s} ${tr("←")}</small></a>`
-            : `<button data-service="${s}">${s}<small>${waIcon} ${tr("تواصل مع الإدارة")}</small></button>`,
-      )
-      .join("");
-    if (catalog[n].key === "blood")
-      q("#sub").prepend(...q("#sub").querySelectorAll("a.blood"));
-  }
-  setup(root, groups, choose);
+  setup(root);
   if (
     location.hash === "#services" ||
     (location.hash === "#founder" && !q("#founder").hidden)

@@ -158,24 +158,12 @@
   line-height: 1.55;
   font-size: clamp(18px, 1.6vw, 24px);
 }
-.caption {
-  margin: 24px 0 8px;
-}
-.caption h3 {
-  font-size: 26px;
-  margin: 0;
-}
-.caption div {
-  font: 800 clamp(16px, 2vw, 30px) "Manrope Variable";
-  color: #526e88;
-}
-.caption span {
-  display: inline-block;
-  animation: var(--effect, none) 0.58s both cubic-bezier(0.2, 0.7, 0.2, 1);
-  animation-delay: calc(var(--i) * 32ms);
-}
-.caption h3 span {
-  animation-delay: calc(var(--i) * 130ms);
+@media (prefers-reduced-motion: no-preference) {
+  #services .groups strong span {
+    display: inline-block;
+    animation: var(--effect, none) 0.58s both cubic-bezier(0.2, 0.7, 0.2, 1);
+    animation-delay: calc(var(--i) * 90ms);
+  }
 }
 #services[data-motion="0"] {
   --effect: lift;
@@ -212,11 +200,6 @@
   100% {
     transform: none;
   }
-}
-#services[data-layout="1"] .collection {
-  display: grid;
-  grid-template-columns: 36% 1fr;
-  gap: 4%;
 }
 #services[data-layout="1"] .groups {
   flex-direction: column;
@@ -326,9 +309,6 @@
   }
   #services[data-layout="2"] .shot {
     width: 83px;
-  }
-  #services[data-layout="1"] .collection {
-    display: block;
   }
   #services[data-layout="1"] .groups {
     display: flex;

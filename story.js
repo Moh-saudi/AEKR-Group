@@ -48,7 +48,6 @@ export function story(main, key) {
   const items = sector?.items
     .slice()
     .sort((a, b) => Number(b.id === 38) - Number(a.id === 38));
-  if (sector) sessionStorage.lastSector = key;
   const action = !sector
     ? `<a href="#services">${tr("استكشف القطاعات")} ${tr("←")}</a>`
     : blood
