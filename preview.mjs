@@ -5,7 +5,7 @@ export function previewPage(en, invalid) {
 <html lang="${lang}" dir="${t("rtl","ltr")}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="referrer" content="no-referrer">
+<meta name="referrer" content="same-origin">
 <title>AEKR · Staging</title>
 <link rel="icon" href="/mark.svg">
 <script defer src="/preview/request.js"></script>

@@ -123,7 +123,12 @@ async function handle(r, env) {
     r.headers.get("origin") &&
     r.headers.get("origin") !== url.origin
   )
-    return new Response("Forbidden", { status: 403 });
+    return url.pathname === "/unlock"
+      ? new Response(null, {
+          status: 303,
+          headers: { Location: url.searchParams.get("lang") === "en" ? "/?lang=en" : "/" },
+        })
+      : new Response("Forbidden", { status: 403 });
   if (r.method === "GET" && ["/mark.svg", "/social/whatsapp.svg", "/preview/mesk-vlab.png", "/preview/request.js"].includes(url.pathname)) return env.ASSETS.fetch(r);
   if (url.pathname === "/unlock" && r.method === "POST") {
     const code = String((await r.formData()).get("code") || "");
