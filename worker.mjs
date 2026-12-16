@@ -149,6 +149,8 @@ async function handle(r, env) {
       r.headers.get("cookie")?.match(/(?:^|; *)__Host-aekr=([\w-]+)/)?.[1],
     )
   ) {
+    if (url.pathname.startsWith("/api/"))
+      return Response.json({ code: "preview_required" }, { status: 401 });
     return new Response(
       previewPage(
         url.searchParams.get("lang") === "en",

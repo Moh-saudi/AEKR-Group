@@ -93,6 +93,49 @@ function notify(msg) {
   timeout = setTimeout(() => (notice.hidden = true), 5200);
 }
 
+class PreviewExpired extends Error {}
+function renewPreview() {
+  if (document.getElementById("renewPreview")) return;
+  const dialog = document.createElement("dialog");
+  dialog.id = "renewPreview";
+  const text = (ar, en) => english ? en : ar;
+  dialog.innerHTML = `<form>
+    <h2>${text("تجديد المعاينة", "Renew preview")}</h2>
+    <p>${text("أدخل رمز المعاينة للمتابعة. ستبقى بيانات النموذج في هذه الصفحة.", "Enter your preview code to continue. Your form stays on this page.")}</p>
+    <label>${text("رمز المعاينة", "Preview code")}<input required name="code" type="password" dir="ltr" autocomplete="current-password"></label>
+    <p role="alert"></p>
+    <button>${text("متابعة", "Continue")}</button>
+    <button type="button">${text("إلغاء", "Cancel")}</button>
+  </form>`;
+  document.body.append(dialog);
+  dialog.onclose = () => dialog.remove();
+  dialog.querySelector('[type="button"]').onclick = () => dialog.close();
+  dialog.querySelector("form").onsubmit = async event => {
+    event.preventDefault();
+    const form = event.target;
+    const alert = form.querySelector("[role=alert]");
+    const submit = form.querySelector("button");
+    submit.disabled = true;
+    try {
+      await fetch("/unlock", {method:"POST", body:new FormData(form), redirect:"manual"});
+      const check = await fetch("/api/me", { cache:"no-store" });
+      if (check.status === 401) {
+        alert.textContent = text("تعذر فتح المعاينة. تحقق من الرمز وحاول مجددًا.", "Check your preview code and try again.");
+        return;
+      }
+      if (!check.ok) throw Error();
+      dialog.close();
+      if (main.querySelector("#refresh")) await render();
+      else notify(text("تم تجديد المعاينة. راجع البيانات وأعد الإرسال.", "Preview renewed. Review and submit again."));
+    } catch {
+      alert.textContent = tr("تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة");
+    } finally {
+      submit.disabled = false;
+    }
+  };
+  dialog.showModal();
+}
+
 async function api(path, body) {
   const url = endpoint + "/api/" + path,
     headers = {
@@ -119,16 +162,19 @@ async function api(path, body) {
         method,
 
         body: body ? JSON.stringify(body) : undefined,
-        signal: AbortSignal.timeout(12000),
+        signal: globalThis.AbortSignal?.timeout?.(12000),
       });
       status = r.status;
-      data = await r.json();
+      data = status === 401 && r.headers.get("content-type")?.includes("text/html")
+        ? { code: "preview_required" } : await r.json();
     }
   } catch {
     throw Error(
       `${tr("تعذر الاتصال بالخادم. تحقق من الاتصال ثم أعد المحاولة")}.`,
     );
   }
+  if (status === 401 && data?.code === "preview_required")
+    throw new PreviewExpired(english ? "Enter your preview code to continue." : "أدخل رمز المعاينة للمتابعة.");
   if (status === 401 && path !== "login") {
     sessionStorage.removeItem("aekrKey");
     me = null;
@@ -1161,6 +1207,7 @@ async function render() {
     profile();
     main.innerHTML = portal(p);
   } catch (e) {
+    if (n === revision && e instanceof PreviewExpired) renewPreview();
     if (n === revision)
       main.innerHTML =
         "<p>" +
@@ -1261,6 +1308,7 @@ main.addEventListener("submit", async (e) => {
             : `${tr("تم حفظ الإجراء")}`,
     );
   } catch (e) {
+    if (e instanceof PreviewExpired) return renewPreview();
     notify(e.message);
     if (!me && !["register", "login"].includes(act)) await render();
   } finally {

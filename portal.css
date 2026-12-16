@@ -231,3 +231,16 @@
     break-inside: avoid;
   }
 }
+
+#renewPreview {
+  width: min(92vw, 420px);
+  border: none;
+  border-radius: 22px;
+  padding: 26px;
+  color: #102945;
+}
+#renewPreview::backdrop { background: #10294599; }
+#renewPreview h2 { margin: 0; }
+#renewPreview input { display: block; width: 100%; margin-top: 6px; }
+#renewPreview [role=alert] { color: #ab123a; }
+#renewPreview button[type=button] { background: transparent; color: #102945; }
