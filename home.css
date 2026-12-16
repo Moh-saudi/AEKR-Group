@@ -415,8 +415,7 @@ footer {
   gap: clamp(14px, 2vw, 34px);
   font-size: 15px;
 }
-.footerLinks a:hover,
-.tools a:hover {
+.footerLinks a:hover {
   color: #ca153e;
 }
 .networks {
@@ -449,9 +448,6 @@ footer {
   color: #102945;
   margin-inline: 5px;
 }
-.tools:not(:empty) {
-  margin-bottom: 20px;
-}
 @media (max-width: 900px) {
   .signature {
     flex-direction: column;
@@ -471,9 +467,6 @@ footer {
   }
   .networks {
     gap: 24px;
-  }
-  .tools {
-    text-align: center;
   }
 }
 .sectorNav {

@@ -197,14 +197,6 @@ function profile() {
   account.innerHTML = me
     ? '<a href="#account">' + esc(me.name) + "</a>"
     : `<a href="#login">${tr("تسجيل الدخول")}</a>`;
-  document.querySelector(".tools").innerHTML =
-    (is("admin")
-      ? `<a href="#admin">${tr("المستخدمون والاستفسارات")}</a>　`
-      : "") +
-    (is("admin", "coordinator", "bank")
-      ? `<a href="#banks">${tr("لوحة المراكز")}</a>　`
-      : "") +
-    (is("admin", "finance") ? `<a href="#finance">${tr("الحسابات")}</a>` : "");
 }
 function login(signup = false) {
   return `<div class="auth"><div><h1>${signup ? `${tr("إنشاء حساب")}` : `${tr("تسجيل الدخول")}`}</h1>${form(signup ? "register" : "login", signup ? identity : input("email", `${tr("البريد الإلكتروني")}`, "email") + pass, signup ? `${tr("إنشاء حساب")}` : `${tr("دخول")}`)}<a href="#${signup ? "login" : "signup"}">${signup ? `${tr("عندي حساب بالفعل")}` : `${tr("مستخدم جديد؟ إنشاء حساب")}`}</a></div></div>`;
