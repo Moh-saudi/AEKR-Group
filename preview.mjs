@@ -55,10 +55,10 @@ details{scroll-margin-top:18px}
 </style>
 <main>
 <header>
-<nav><b dir="ltr"><img src="/mark.svg" width="37" alt="">AEKR Group</b><a href="/?lang=${t("en","ar")}" lang="${t("en","ar")}">${t("English","العربية")}</a></nav>
+<nav><b dir="ltr"><img src="/mark.svg" width="37" alt="">${t("أيكر جروب","AEKR Group")}</b><a href="/?lang=${t("en","ar")}" lang="${t("en","ar")}">${t("English","العربية")}</a></nav>
 <div><small>${t("معاينة خاصة","Private preview")}</small>
 <h1>${t("الموقع تحت الإنشاء","Site under construction")}</h1>
-<p>${t("نعمل على تجهيز منصة مجموعة AEKR. يمكنك استكشاف النسخة الحالية قبل الإطلاق باستخدام رمز الدخول.","We’re preparing the AEKR Group platform for launch. Use your access code to explore the current version.")}</p></div>
+<p>${t("نعمل على تجهيز منصة أيكر جروب. يمكنك استكشاف النسخة الحالية قبل الإطلاق باستخدام رمز الدخول.","We’re preparing the AEKR Group platform for launch. Use your access code to explore the current version.")}</p></div>
 <footer><img src="/preview/mesk-vlab.png" alt="Mesk | vlab AI">
 ${t("تتولى مسك وVlab AI في قطر تصميم تجربة المستخدم وتطوير موقع المجموعة وتطبيقات الهاتف.","Mesk and Vlab AI in Qatar design the user experience and develop the group’s website and mobile apps.")}</footer>
 </header>

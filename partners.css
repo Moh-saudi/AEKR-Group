@@ -1,0 +1,40 @@
+.footGrid,.footEnd{border-top:1px solid #d6e2ea;color:#102945}
+.footGrid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:32px;padding:44px 0;text-align:start;position:relative}
+.footGrid:before{position:absolute;content:"";inset-block-start:-2px;inset-inline-start:0;width:56px;height:3px;background:#bb123d}
+.footGrid .footerLinks{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:10px;font-size:15px;color:#425d74}
+.footGrid strong{font-size:18px;color:#102945;margin-bottom:5px}
+.footGrid .networks{width:max-content;gap:20px;margin-top:18px}
+.footGrid .logo{display:flex;align-items:center;width:max-content}
+html[lang=ar] .logo{font-family:"Cairo Variable",sans-serif;letter-spacing:normal;font-size:clamp(19px, 5vw, 25px);white-space:nowrap}
+.footEnd,.footEnd span{display:flex;align-items:center;gap:12px}
+.footEnd{justify-content:space-between;padding:18px 0 24px;font-size:14px;color:#486178}
+.footEnd img{width:166px;max-width:44vw;height:auto;mix-blend-mode:multiply}
+.partnerRail{display:block;min-width:0;width:100%;margin-block:42px}
+.partnerRail[hidden]{display:none}
+.partnerRail>div:first-child{display:flex;align-items:center;justify-content:space-between}
+.landing .partnerRail h2{font-size:24px;margin:0}
+.partnerRail button{color:#486178;background:transparent;font-size:14px;padding:10px}
+.logoWindow{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 7%,#000 93%,transparent);padding:22px 0}
+.logoTrack,.logoTrack>div{display:flex;width:max-content;align-items:center}
+.logoWindow{direction:ltr}
+.logoTrack{animation:travel 28s linear infinite alternate}
+.logoTrack img{width:clamp(104px,13vw,170px);height:72px;object-fit:contain;margin-inline:30px}
+.logoTrack.few{width:100%;justify-content:center;animation-name:sway}
+.few img{width:min(20vw,160px);margin-inline:min(2vw,30px)}
+.few img:only-child{width:min(40vw,200px)}
+@keyframes travel{to{transform:translateX(-50%)}}
+@keyframes sway{from{transform:translateX(-9%)}to{transform:translateX(9%)}}
+.logoSample:not(:empty){padding:14px;background:repeating-conic-gradient(#edf3f7 0 25%,white 0 50%) 0 0/20px 20px}
+.logoSample img{max-width:100%;max-height:90px}
+@media(max-width:720px){
+.footGrid{grid-template-columns:1fr 1fr;gap:24px 12px;padding:28px 0}
+.footBrand{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+.footGrid .networks{margin:0;gap:12px}
+.footGrid .networks img{height:21px;width:21px}
+.footGrid .networks img[alt=YouTube]{width:27px}
+.footGrid .logo{font-size:23px}
+.footGrid .logo img{width:34px;height:34px}
+.footGrid strong{font-size:16px}
+.footEnd{flex-direction:column-reverse;gap:5px;font-size:13px}
+.partnerRail{margin-block:24px}
+}

@@ -1,3 +1,4 @@
+import { partnerStrip } from "./partners.js";
 import { shortcuts, bindLookup, highlights } from "./discover.js";
 import catalog from "./catalog.json";
 import { Plane } from "lucide";
@@ -152,7 +153,14 @@ function footer() {
     })
     .join("");
   document.querySelector("#social").innerHTML =
-    `<div class="signature"><a href="#home" class="logo" dir="${english ? "ltr" : "rtl"}"><img src="/mark.svg" alt="" width="36" height="36">${english ? "AEKR <small>Group</small>" : "<small>مجموعة</small> AEKR"}</a><div class="footerLinks"><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${waIcon} ${tr("تواصل معنا")}</a></div><div class="networks" dir="ltr">${icons}</div></div><div class="credit"><span>© ${new Date().getFullYear()} ${tr("مجموعة AEKR")}</span><span>${tr("من تصميم")} <bdi>${english ? "Mesk – Vlab Qatar" : "مسك – في لاب قطر"}</bdi></span></div>`;
+    `<div class="footGrid">
+      <div class="footBrand"><a href="#home" class="logo"><img src="/mark.svg" alt="" width="44" height="44">${english ? "AEKR <small>Group</small>" : "أيكر جروب"}</a>
+      <div class="networks" dir="ltr">${icons}</div></div>
+      <div class="footerLinks"><strong>${english?"Explore":"اكتشف أيكر"}</strong><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${waIcon} ${tr("تواصل معنا")}</a></div>
+      <div class="footerLinks"><strong>${english?"Blood coordination":"تنسيق الدم"}</strong><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a></div>
+    </div>
+    <div class="footEnd"><span>© ${new Date().getFullYear()} ${tr("أيكر جروب")}</span>
+    <span>${english?"Designed by":"تصميم وتطوير"}<img src="/preview/mesk-vlab.png" alt="Mesk | Vlab AI Qatar"></span></div>`;
   document.querySelector(".footerLinks [data-service]").onclick = () =>
     sessionStorage.removeItem("service");
 }
@@ -177,26 +185,24 @@ fetch("/client/info.json", { cache: "no-store" })
   })
   .catch(() => console.warn(`${tr("راجع ملف بيانات الشركة")}`));
 footer();
-export function home(main) {
-  const brands = logos.length
-    ? logos
-        .map(
-          (src) =>
-            `<img src="${src}" alt="${esc(decodeURIComponent(src.split("/").pop()).replace(/\.[^.]+$/, ""))}">`,
-        )
-        .join("")
-    : "";
-  const strip = brands.repeat(Math.ceil(8 / (logos.length || 1)));
+export function home(main, loadPartners) {
   main.innerHTML = `<div class="landing">
 <div class="hero" aria-label="${tr("عن المجموعة")}" role="region"><div class="scene"></div><div class="controls"><button aria-label="${tr("السابق")}">${icon(ChevronRight)}</button>${slides.map((_, i) => `<button class="dot" aria-label="${slides[i][1]} ${slides[i][2]}"></button>`).join("")}<button aria-label="${tr("التالي")}">${icon(ChevronLeft)}</button><button class="pause"></button></div></div>
 <a class="mobileBlood" href="#new">${icon(Droplet)} ${tr("طلب الدم")} ${icon(ArrowLeft)}</a>
-${shortcuts()}<div class="partners" ${logos.length ? "" : "hidden"}><strong>${tr("شركاؤنا")}</strong><div class="mask"><div class="belt"><div>${strip}</div><div aria-hidden="true">${strip}</div></div></div></div>
+${shortcuts()}<section class="partnerRail" hidden><div><h2>${tr("شركاؤنا")}</h2><button type="button"></button></div><div class="logoWindow"><div class="logoTrack" dir="ltr"></div></div></section>
 ${services(groups, icon)}
 ${highlights()}<div id="founder"></div></div>`;
   const root = main.firstElementChild,
     q = (s) => root.querySelector(s);
   founder();
   bindLookup(root);
+  const local = logos.map(image=>{
+    const name=decodeURIComponent(image.split("/").pop()).replace(/\.[^.]+$/, "");
+    return {image,ar:name,en:name};
+  });
+  loadPartners().catch(()=>[]).then(items=>{
+    if(root.isConnected) partnerStrip(q(".partnerRail"),local.concat(items));
+  });
   let current = 0,
     paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
   function show(n) {

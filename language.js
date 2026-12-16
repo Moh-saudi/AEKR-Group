@@ -14,7 +14,7 @@ html.dir = english ? "ltr" : "rtl";
 if (!english) {
   const logo = document.querySelector("header .logo");
   logo.dir = "rtl";
-  logo.replaceChildren(logo.querySelector("img"), Object.assign(document.createElement("small"), { textContent: "مجموعة" }), "AEKR");
+  logo.replaceChildren(logo.querySelector("img"), "أيكر جروب");
 }
 const switcher = document.getElementById("language");
 switcher.lang = english ? "ar" : "en";

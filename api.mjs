@@ -47,6 +47,8 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
   db.exec(
     "CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value TEXT NOT NULL);INSERT OR IGNORE INTO settings VALUES('whatsapp','201001242884')",
   );
+  db.exec("CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT,ar TEXT NOT NULL,en TEXT NOT NULL,image TEXT NOT NULL)");
+  app.get("/api/partners", (_req,res) => res.json(all("SELECT * FROM partners ORDER BY id")));
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -269,6 +271,16 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         ) {
           admin();
           target = products.edit(d, id);
+        } else if (act === "addPartner") {
+          admin();
+          const image = str(d.image, 160000);
+          check(/^data:image\/png;base64,iVBORw0KGgo[A-Za-z0-9+/]+=*$/.test(image));
+          check(one("SELECT count(*) n FROM partners").n < 50, "الحد الأقصى 50 شريكًا");
+          target = run("INSERT INTO partners(ar,en,image) VALUES(?,?,?)",str(d.ar),str(d.en),image).lastInsertRowid;
+        } else if (act === "deletePartner") {
+          admin();
+          check(one("SELECT id FROM partners WHERE id=?",id));
+          run("DELETE FROM partners WHERE id=?",id);
         } else if (act === "setWhatsApp") {
           admin();
           const value = str(d.number, 30)

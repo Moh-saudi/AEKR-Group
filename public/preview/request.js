@@ -22,7 +22,7 @@ form.addEventListener("submit", (event) => {
     return;
   }
   const message = [
-    ar ? "مرحبًا مسك وVlab AI، أود الحصول على رمز معاينة موقع AEKR Group." : "Hello Mesk and Vlab AI, I’d like an access code for the AEKR Group preview.",
+    ar ? "مرحبًا مسك وVlab AI، أود الحصول على رمز معاينة موقع أيكر جروب." : "Hello Mesk and Vlab AI, I’d like an access code for the AEKR Group preview.",
     (ar ? "الاسم: " : "Name: ") + name,
     (ar ? "الهاتف: " : "Phone: ") + number,
     company && (ar ? "جهة العمل: " : "Organization: ") + company
