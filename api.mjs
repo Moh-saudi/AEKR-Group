@@ -48,7 +48,6 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     "CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value TEXT NOT NULL);INSERT OR IGNORE INTO settings VALUES('whatsapp','201001242884')",
   );
   db.exec("CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT,ar TEXT NOT NULL,en TEXT NOT NULL,image TEXT NOT NULL)");
-  app.get("/api/partners", (_req,res) => res.json(all("SELECT * FROM partners ORDER BY id")));
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -106,6 +105,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     if (session) req.me = user(session.uid);
     next();
   });
+  app.get("/api/partners", (_req,res) => res.json(all("SELECT * FROM partners ORDER BY id")));
   app.get("/api/whatsapp", (req, res) => res.json({ number: contactNumber() }));
 
   intake({

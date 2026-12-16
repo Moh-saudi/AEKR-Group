@@ -96,12 +96,14 @@ export class PreviewDB extends DurableObject {
           { error: "حد الملف التجريبي 1.8 MB" },
           { status: 413 },
         );
-      return this.router.handle({
+      const result = this.router.handle({
         path,
         method: request.method,
         headers: { authorization: request.headers.get("authorization") },
         body,
       });
+      result.headers.set("X-AEKR-API", "partners-v1");
+      return result;
     } catch (e) {
       if (!e.status) console.error(e.message.slice(0, 80));
       return Response.json(
