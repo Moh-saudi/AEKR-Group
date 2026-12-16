@@ -1,3 +1,11 @@
+// Fragments are only visible to the browser. Preserve the request route across unlock.
+const unlock = document.querySelector('form[action^="/unlock"]');
+if (unlock && (location.hash === "#new" || new URLSearchParams(location.search).get("next") === "new")) {
+  const target = new URL(unlock.action);
+  target.searchParams.set("next", "new");
+  unlock.action = target.href;
+  document.querySelector("nav a").hash = "new";
+}
 const form = document.querySelector("#request");
 const phone = form.querySelector("#phone");
 const ar = document.documentElement.lang === "ar";

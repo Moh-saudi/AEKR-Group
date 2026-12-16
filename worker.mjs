@@ -136,7 +136,7 @@ async function handle(r, env) {
       return new Response(null, {
         status: 303,
         headers: {
-          Location: "/",
+          Location: url.searchParams.get("next") === "new" ? "/#new" : "/",
           "Set-Cookie":
             "__Host-aekr=" +
             code +
@@ -150,7 +150,10 @@ async function handle(r, env) {
     )
   ) {
     if (url.pathname.startsWith("/api/"))
-      return Response.json({ code: "preview_required" }, { status: 401 });
+      return Response.json({
+        code: "preview_required",
+        error: "انتهت جلسة المعاينة. حدّث الصفحة من المتصفح وأدخل رمز المعاينة للمتابعة. / Preview expired. Reload the page and enter the preview code.",
+      }, { status: 401 });
     return new Response(
       previewPage(
         url.searchParams.get("lang") === "en",
