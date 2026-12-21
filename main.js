@@ -11,6 +11,7 @@ import "./finish.css";
 import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
 import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
 import { enterStep } from "./app.js";
+import { userDirectory, applyUserFilter, bindUserDirectory } from "./users.js";
 localStorage.removeItem("aekrDemo");
 bindContact(() => api("whatsapp"));
 document.addEventListener("change", logoPreview);
@@ -236,16 +237,11 @@ const auditLabels = {
   toggleTestimonial: ["إظهار أو إخفاء تجربة", "Client story visibility"],
   deleteTestimonial: ["حذف تجربة عميل", "Client story removed"],
   setWhatsApp: ["تغيير رقم واتساب", "WhatsApp number changed"],
+  editUser: ["تعديل بيانات حساب", "Account edited"],
+  resetPassword: ["إعادة تعيين كلمة مرور", "Password reset"],
+  endSessions: ["تسجيل خروج من كل الأجهزة", "Signed out everywhere"],
 };
 function admin() {
-  const options = (u = {}) =>
-    list("role", `${tr("الدور")}`, roles, u.role) +
-    list(
-      "bank",
-      `${tr("للموظف فقط")}`,
-      { 0: `${tr("اختر مركزًا")}`, ...bankOptions() },
-      u.bank,
-    );
   return (
     `<h1>${tr("إدارة المستخدمين")}</h1><div class="metrics">` +
     metric(db.users.filter((x) => x.active).length, `${tr("حساب نشط")}`) +
@@ -255,6 +251,7 @@ function admin() {
       `${tr("استفسار مفتوح")}`,
     ) +
     "</div>" +
+    userDirectory({ db, me, tr, esc, roles, form, input, list, block, button, bankName, bankOptions, time }) +
     `<h2>${tr("إعدادات التواصل")}</h2>` +
     form(
       "setWhatsApp",
@@ -266,10 +263,6 @@ function admin() {
       ),
       `${tr("حفظ رقم واتساب")}`,
     ) +
-    block(
-      `${tr("إضافة حساب")}`,
-      form("user", identity + options(), `${tr("حفظ الحساب")}`),
-    ) +
     `<h2>${tr("طلبات التواصل")}</h2>` +
     (db.inquiries
       .map(
@@ -277,13 +270,6 @@ function admin() {
           `<article><strong>${esc(localTopic(i.service))}</strong>${i.email ? esc(i.name) + " · " + esc(i.email) : `${tr("زائر غير مسجل")}`} · ${time(i.created)}${i.done ? `${tr("تمت المتابعة")}` : button("resolve", `${tr("تمت المتابعة")}`, i.id)}</article>`,
       )
       .join("") || empty) +
-    `<h2>${tr("دليل الحسابات")}</h2>` +
-    db.users
-      .map(
-        (u) =>
-          `<article><strong>${esc(u.name)} · #${u.id}</strong>${esc(u.email)}<em>${roles[u.role]} ${u.bank ? bankName(u.bank) : ""}</em>${u.id === me.id ? `${tr("حسابك")}` : button("toggleUser", u.active ? `${tr("إيقاف")}` : `${tr("تفعيل")}`, u.id) + block(`${tr("تعديل الدور")}`, form("role", options(u), `${tr("تحديث")}`, u.id))}</article>`,
-      )
-      .join("") +
     block(
       `${tr("آخر ٢٠٠ إجراء")}`,
       db.audit
@@ -1223,6 +1209,7 @@ async function render() {
     me = db.me;
     profile();
     main.innerHTML = portal(p);
+    applyUserFilter(main, tr);
   } catch (e) {
     if (n === revision && e instanceof PreviewExpired) renewPreview();
     if (n === revision)
@@ -1232,6 +1219,7 @@ async function render() {
         `</p><button id="refresh">${tr("إعادة المحاولة")}</button>`;
   }
 }
+bindUserDirectory(main, tr);
 main.addEventListener("submit", async (e) => {
   e.preventDefault();
   if (busy) return;
@@ -1252,6 +1240,8 @@ main.addEventListener("submit", async (e) => {
       "deleteTestimonial",
       "toggleUser",
       "role",
+      "resetPassword",
+      "endSessions",
     ].includes(act) &&
     !confirm(`${tr("تأكيد الإجراء المختار؟")}`)
   )

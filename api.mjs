@@ -50,6 +50,10 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
   );
   db.exec("CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT,ar TEXT NOT NULL,en TEXT NOT NULL,image TEXT NOT NULL)");
   db.exec("CREATE TABLE IF NOT EXISTS testimonials(id INTEGER PRIMARY KEY AUTOINCREMENT,name_ar TEXT NOT NULL,name_en TEXT NOT NULL,sector TEXT NOT NULL,quote_ar TEXT NOT NULL,quote_en TEXT NOT NULL,image TEXT NOT NULL,video TEXT,active INTEGER NOT NULL DEFAULT 1,created TEXT DEFAULT CURRENT_TIMESTAMP)");
+  for (const col of ["created TEXT", "last_login TEXT"])
+    try {
+      db.exec("ALTER TABLE users ADD COLUMN " + col);
+    } catch {}
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -66,7 +70,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     }
   }
   const products = bloodCatalog({ db, all, one, run, tx, check, str });
-  const userCols = "id,name,email,role,bank,active";
+  const userCols = "id,name,email,role,bank,active,created,last_login";
   const user = (id) => one("SELECT " + userCols + " FROM users WHERE id=?", id);
   const bank = (id) => one("SELECT * FROM banks WHERE id=?", id);
   const log = (id, act, target, detail = "") =>
@@ -88,7 +92,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       "كلمة المرور من 12 إلى 128 حرفًا",
     );
     return run(
-      "INSERT INTO users(name,email,password,role,bank) VALUES(?,?,?,?,?)",
+      "INSERT INTO users(name,email,password,role,bank,created) VALUES(?,?,?,?,?,datetime('now'))",
       str(d.name),
       email(d.email),
       hash(d.password),
@@ -155,6 +159,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           401,
         );
         const key = token();
+        run("UPDATE users SET last_login=datetime('now') WHERE id=?", u.id);
         run("DELETE FROM sessions WHERE expires<=?", Date.now());
         run(
           "INSERT INTO sessions VALUES(?,?,?)",
@@ -238,7 +243,12 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       banks,
       products: fin && !a ? [] : products.catalog(a),
       orders,
-      users: a ? all("SELECT " + userCols + " FROM users") : [],
+      users: a
+        ? all(
+            "SELECT " + userCols + ",(SELECT count(*) FROM sessions s WHERE s.uid=users.id AND s.expires>?) sessions FROM users ORDER BY id DESC",
+            Date.now(),
+          )
+        : [],
       audit: a ? all("SELECT * FROM audit ORDER BY id DESC LIMIT 200") : [],
       payments: fin ? all("SELECT * FROM payments ORDER BY id DESC") : [],
       ledger: fin ? all("SELECT * FROM ledger ORDER BY id DESC") : [],
@@ -264,6 +274,14 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           check(b?.active, "المركز غير متاح");
           return b;
         };
+        const lastAdmin = (id) =>
+          check(
+            one(
+              "SELECT count(*) n FROM users WHERE role='admin' AND active=1 AND id!=?",
+              id,
+            ).n > 0,
+            "لا يمكن إيقاف أو تغيير دور آخر مدير نشط",
+          );
         let target = id,
           detail = "";
         if (act === "logout") {
@@ -348,9 +366,53 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           admin();
           target = create(d, d.role);
           detail = d.role;
+        } else if (act === "editUser") {
+          admin();
+          const t = user(id);
+          check(t, "الحساب غير موجود", 404);
+          const self = id === u.id;
+          const role = self ? t.role : d.role;
+          check(roles.includes(role), "اختر دورًا صحيحًا");
+          if (!self && t.role === "admin" && role !== "admin") lastAdmin(id);
+          const mail = email(d.email);
+          check(
+            !one("SELECT 1 FROM users WHERE email=? AND id!=?", mail, id),
+            "البريد مستخدم في حساب آخر",
+          );
+          run(
+            "UPDATE users SET name=?,email=?,role=?,bank=? WHERE id=?",
+            str(d.name),
+            mail,
+            role,
+            role === "bank" ? activeBank().id : null,
+            id,
+          );
+          detail = role;
+          if (!self && (role !== t.role || mail !== t.email))
+            run("DELETE FROM sessions WHERE uid=?", id);
+        } else if (act === "resetPassword") {
+          admin();
+          check(id !== u.id && user(id), "غيّر كلمة مرورك من صفحة حسابك");
+          check(
+            typeof d.password === "string" &&
+              d.password.length >= 12 &&
+              d.password.length <= 128,
+            "كلمة المرور من 12 إلى 128 حرفًا",
+          );
+          run("UPDATE users SET password=? WHERE id=?", hash(d.password), id);
+          run("DELETE FROM sessions WHERE uid=?", id);
+        } else if (act === "endSessions") {
+          admin();
+          check(id !== u.id && user(id), "لا يمكنك إنهاء جلستك الحالية من هنا");
+          run("DELETE FROM sessions WHERE uid=?", id);
         } else if (act === "toggleUser" || act === "role") {
           admin();
           check(id !== u.id && user(id), "لا يمكنك تعديل صلاحيات حسابك الحالي");
+          if (
+            user(id).role === "admin" &&
+            (act === "toggleUser" ? user(id).active : d.role !== "admin")
+          )
+            lastAdmin(id);
           if (act === "toggleUser") {
             run("UPDATE users SET active=1-active WHERE id=?", id);
             detail = String(user(id).active);
