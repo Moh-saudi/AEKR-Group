@@ -1,0 +1,37 @@
+/* Compact footer: small type, dense link columns, one thin bottom bar. */
+footer{margin-top:clamp(40px,6vw,72px);padding:0;border-top:0;text-align:start;
+  background:#f5f8fb;box-shadow:0 0 0 100vmax #f5f8fb;clip-path:inset(0 -100vmax)}
+footer .siteFoot{padding:clamp(28px,4vw,44px) 0 0;color:#486178;font-size:14px}
+footer .footTop{display:grid;grid-template-columns:minmax(220px,1.2fr) repeat(2,minmax(110px,.7fr)) minmax(330px,1.6fr);gap:28px clamp(20px,4vw,56px);padding-bottom:28px}
+footer .footAbout p{margin:10px 0 0;max-width:34ch;font-size:13.5px;line-height:1.7;color:#5b7085}
+footer .footLogo{display:inline-flex;align-items:center;gap:9px;color:#102945;font-weight:800;font-size:17px;text-decoration:none}
+footer .footLogo img{width:28px;height:28px}
+footer .siteFoot .footerLinks{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:9px;font-size:14px}
+footer .siteFoot .footerLinks strong{font-size:12.5px;font-weight:800;color:#102945;margin-bottom:3px}
+html[lang=en] footer .siteFoot .footerLinks strong{text-transform:uppercase;letter-spacing:.06em;font-size:11.5px}
+footer .siteFoot .footerLinks a{color:#486178;text-decoration:none;line-height:1.35;font-weight:500}
+footer .siteFoot .footerLinks a:hover{color:#ca153e}
+footer .footSectors{display:grid!important;grid-template-columns:1fr 1fr;align-content:start;column-gap:20px}
+footer .footSectors strong{grid-column:1/-1}
+footer .footBar{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;padding:14px 0 18px;border-top:1px solid #dfe8ef;font-size:12.5px;color:#5b7085}
+footer .footBar .networks{display:flex;gap:14px;margin:0}
+footer .footBar .networks > *{min-height:auto;display:grid;place-items:center}
+footer .footBar .networks img{width:18px;height:18px;opacity:.75;filter:grayscale(1)}
+footer .footBar .networks [alt=YouTube]{width:22px}
+footer .footBar .networks a:hover img{opacity:1;filter:none}
+footer .footCredit{display:inline-flex;align-items:center;gap:8px}
+footer .footCredit img{height:20px;width:auto;mix-blend-mode:multiply}
+@media(max-width:850px){
+  footer{margin-top:36px}
+  footer .siteFoot{padding-top:20px;font-size:13px}
+  footer .footTop{display:flex;flex-direction:column;gap:14px;padding-bottom:16px}
+  footer .footAbout p{display:none}
+  footer .footLogo{font-size:16px}
+  footer .footLogo img{width:24px;height:24px}
+  /* Each group becomes one wrapped row: heading, then its links side by side */
+  footer .siteFoot .footerLinks,footer .footSectors{display:flex!important;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:6px 14px;font-size:13.5px}
+  footer .siteFoot .footerLinks strong{width:100%;margin:0;font-size:12px;color:#7a8ea1}
+  footer .footBar{justify-content:space-between;padding:10px 0 12px;gap:8px 12px;font-size:12px}
+  footer .footBar .networks{order:-1;width:100%;justify-content:flex-start;gap:16px}
+  footer .footCredit img{height:17px}
+}

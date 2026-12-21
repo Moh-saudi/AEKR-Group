@@ -40,3 +40,5 @@ html[lang=ar] .storiesHead .tag{font-family:"Cairo Variable",sans-serif;letter-s
 .storyRow.off{opacity:.55}
 .portal .storyRow form{display:block;padding:0;margin:0;border:0;background:none;box-shadow:none}
 @media(max-width:720px){.storyRow{grid-template-columns:56px 1fr}.storyRow img{width:56px;height:56px}.storyRow form{grid-column:2}}
+.formError:empty{display:none}
+.formError{flex:1 1 100%;margin:0;padding:10px 14px;border-radius:12px;background:#fdecef;color:#a50f33;font-weight:700}

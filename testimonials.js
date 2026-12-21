@@ -28,10 +28,11 @@ export function testimonialPanel(items, form) {
       <label>${t("المجال", "Sector")}<select name="sector" required><option value="">${t("اختر المجال", "Choose a sector")}</option>${options}</select></label>
       <label>${t("التجربة بالعربية", "Arabic story")}<textarea name="quote_ar" required minlength="40" maxlength="600" rows="4" dir="rtl"></textarea></label>
       <label>${t("التجربة بالإنجليزية", "English story")}<textarea name="quote_en" required minlength="40" maxlength="700" rows="4" dir="ltr"></textarea></label>
-      <label>${t("صورة صاحب التجربة", "Client photo")} · JPG / PNG / WebP
-      <input required type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>${t("صورة صاحب التجربة", "Client photo")}
+      <input required type="file" accept="image/*"></label>
       <div class="storySample" aria-live="polite"></div>
-      <label class="permission"><input type="checkbox" required>${t("أقر بأن التجربة حقيقية وأن صاحبها وافق على نشر اسمه وصورته", "I confirm this story is real and its owner consented to publishing their name and photo")}</label>`,
+      <label class="permission"><input type="checkbox" required>${t("أقر بأن التجربة حقيقية وأن صاحبها وافق على نشر اسمه وصورته", "I confirm this story is real and its owner consented to publishing their name and photo")}</label>
+      <p class="formError" role="alert"></p>`,
       t("إضافة التجربة", "Add story"),
     ) +
     (items.length
@@ -51,10 +52,12 @@ export function testimonialPanel(items, form) {
 // Square-crops and compresses the photo in the browser so the API only stores a small JPEG.
 export async function preparePhoto(form) {
   const file = form.querySelector("[type=file]").files[0];
-  const error = Error(t("اختر صورة صالحة حتى ٨ ميجابايت.", "Choose a valid image up to 8 MB."));
-  if (!file || file.size > 8388608 || !["image/png", "image/webp", "image/jpeg"].includes(file.type)) throw error;
+  if (!file) throw Error(t("اختر صورة صاحب التجربة.", "Choose the client's photo."));
+  if (file.size > 31457280) throw Error(t("الصورة أكبر من ٣٠ ميجابايت. اختر صورة أصغر.", "The photo is over 30 MB. Choose a smaller one."));
+  // Phones may send HEIC or other formats; anything the browser can decode is accepted,
+  // then re-encoded here as a small JPEG.
   const img = await createImageBitmap(file).catch(() => {
-    throw error;
+    throw Error(t("تعذر فتح هذه الصورة. صوّرها أو احفظها بصيغة JPG ثم أعد المحاولة.", "This photo could not be opened. Save it as JPG and try again."));
   });
   const side = Math.min(img.width, img.height),
     size = Math.min(480, side);

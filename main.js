@@ -1331,6 +1331,8 @@ main.addEventListener("submit", async (e) => {
   } catch (e) {
     if (e instanceof PreviewExpired) return renewPreview();
     notify(e.message);
+    const inline = f.querySelector(".formError");
+    if (inline) inline.textContent = e.message;
     if (!me && !["register", "login"].includes(act)) await render();
   } finally {
     busy = false;

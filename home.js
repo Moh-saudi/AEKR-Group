@@ -21,6 +21,7 @@ import {
 } from "lucide";
 
 import "./home.css";
+import "./footer.css";
 const icon = (i) => createElement(i).outerHTML;
 const esc = (t) =>
   String(t)
@@ -153,15 +154,22 @@ function footer() {
         : `<span>${image}</span>`;
     })
     .join("");
+  const sectors = catalog
+    .map((c) => `<a href="#${c.key}">${tr(c.name)}</a>`)
+    .join("");
   document.querySelector("#social").innerHTML =
-    `<div class="footGrid">
-      <div class="footBrand"><a href="#home" class="logo"><img src="/mark.svg" alt="" width="44" height="44">${english ? "AEKR <small>Group</small>" : "أيكر جروب"}</a>
-      <div class="networks" dir="ltr">${icons}</div></div>
-      <div class="footerLinks"><strong>${english?"Explore":"اكتشف أيكر"}</strong><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${waIcon} ${tr("تواصل معنا")}</a></div>
-      <div class="footerLinks"><strong>${english?"Blood coordination":"تنسيق الدم"}</strong><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a></div>
-    </div>
-    <div class="footEnd"><span>© ${new Date().getFullYear()} ${tr("أيكر جروب")}</span>
-    <span>${english?"Designed by":"تصميم وتطوير"}<img src="/preview/mesk-vlab.png" alt="Mesk | Vlab AI Qatar"></span></div>`;
+    `<div class="siteFoot">
+      <div class="footTop">
+        <div class="footAbout"><a href="#home" class="footLogo"><img src="/mark.svg" alt="" width="28" height="28">${english ? "AEKR Group" : "أيكر جروب"}</a>
+        <p>${english ? "Healthcare, blood coordination, living, trade, energy and tourism services in one place." : "خدمات الرعاية الصحية وتنسيق الدم والسكن والتجارة والطاقة والسياحة في مكان واحد."}</p></div>
+        <nav class="footerLinks" aria-label="${english ? "Company" : "المجموعة"}"><strong>${english ? "Company" : "المجموعة"}</strong><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${tr("تواصل معنا")}</a></nav>
+        <nav class="footerLinks" aria-label="${english ? "Blood coordination" : "تنسيق الدم"}"><strong>${english ? "Blood coordination" : "تنسيق الدم"}</strong><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a></nav>
+        <nav class="footerLinks footSectors" aria-label="${english ? "Sectors" : "القطاعات"}"><strong>${english ? "Sectors" : "القطاعات"}</strong>${sectors}</nav>
+      </div>
+      <div class="footBar"><span>© ${new Date().getFullYear()} ${tr("أيكر جروب")}</span>
+        <div class="networks" dir="ltr">${icons}</div>
+        <span class="footCredit">${english ? "Designed by" : "تصميم وتطوير"}<img src="/preview/mesk-vlab.png" alt="Mesk | Vlab AI Qatar"></span></div>
+    </div>`;
   document.querySelector(".footerLinks [data-service]").onclick = () =>
     sessionStorage.removeItem("service");
 }
