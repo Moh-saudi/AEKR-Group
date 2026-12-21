@@ -73,6 +73,15 @@ export class PreviewDB extends DurableObject {
     db.prepare(
       "INSERT INTO users(name,email,password,role) SELECT ?,?,?,'admin' WHERE NOT EXISTS (SELECT 1 FROM users)",
     ).run("AEKR Staging", "admin@aekr.test", hashes.admin);
+    // Recovery: apply each new bootstrap admin verifier once, then leave UI password changes alone.
+    db.exec("CREATE TABLE IF NOT EXISTS bootstrap_applied(verifier TEXT PRIMARY KEY)");
+    if (!db.prepare("SELECT 1 FROM bootstrap_applied WHERE verifier=?").get(hashes.admin)) {
+      const up = db.prepare("UPDATE users SET password=?,role='admin',active=1 WHERE email='admin@aekr.test'").run(hashes.admin);
+      if (!up.changes)
+        db.prepare("INSERT INTO users(name,email,password,role) VALUES(?,?,?,'admin')").run("AEKR Staging", "admin@aekr.test", hashes.admin);
+      db.prepare("DELETE FROM sessions WHERE uid=(SELECT id FROM users WHERE email='admin@aekr.test')").run();
+      db.prepare("INSERT INTO bootstrap_applied(verifier) VALUES(?)").run(hashes.admin);
+    }
   }
   async fetch(request) {
     const path = new URL(request.url).pathname;
