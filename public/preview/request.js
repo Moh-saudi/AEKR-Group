@@ -27,7 +27,7 @@ form.addEventListener("submit", (event) => {
     (ar ? "الهاتف: " : "Phone: ") + number,
     company && (ar ? "جهة العمل: " : "Organization: ") + company
   ].filter(Boolean).join("\n");
-  window.open("https://wa.me/97470542458?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
+  window.open("https://wa.me/201208983666?text=" + encodeURIComponent(message), "_blank", "noopener,noreferrer");
 });
 
 document.querySelector("#access-error a")?.addEventListener("click", () => {

@@ -4,7 +4,7 @@ footer{margin-top:clamp(28px,4vw,44px);padding:0;border-top:1px solid #e3ebf1;te
 footer .siteFoot{color:#5b7085;font-size:13.5px}
 footer .footTop{display:flex;align-items:center;gap:12px 32px;flex-wrap:wrap;padding:16px 0}
 footer .footLogo{display:inline-flex;align-items:center;gap:8px;color:#102945;font-weight:800;font-size:15px;text-decoration:none}
-footer .footLogo img{width:auto;height:34px}
+footer .footLogo img{width:auto;height:48px}
 footer .siteFoot .footerLinks{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 22px;flex:1;justify-content:flex-start;font-size:13.5px}
 footer .siteFoot .footerLinks a{color:#486178;font-weight:500;text-decoration:none}
 footer .siteFoot .footerLinks a:hover{color:#ca153e}

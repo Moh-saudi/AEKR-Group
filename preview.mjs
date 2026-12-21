@@ -78,6 +78,6 @@ ${error ? `<div role="alert" id="access-error"><strong>${message}</strong><a hre
 <p>${t("ستفتح الرسالة في واتساب لمراجعتها وإرسالها بنفسك.","Review and send your message in WhatsApp.")}</p>
 <button><img width="23" src="/social/whatsapp.svg" alt="">${t("متابعة إلى واتساب","Continue to WhatsApp")}</button>
 </form></details>
-<aside>${t("لطلب الرمز","Access requests")} · <bdi dir="ltr">+974 7054 2458</bdi></aside>
+<aside>${t("لطلب الرمز","Access requests")} · <bdi dir="ltr">+20 120 898 3666</bdi></aside>
 </section></main></html>`;
 }

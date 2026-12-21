@@ -157,7 +157,7 @@ function footer() {
   document.querySelector("#social").innerHTML =
     `<div class="siteFoot">
       <div class="footTop">
-        <a href="#home" class="footLogo"><img src="/logo.webp" alt="${english ? "AEKR Group" : "أيكر جروب"}" width="52" height="34"></a>
+        <a href="#home" class="footLogo"><img src="/logo.webp" alt="${english ? "AEKR Group" : "أيكر جروب"}" width="74" height="48"></a>
         <nav class="footerLinks" aria-label="${english ? "Footer" : "روابط"}"><a href="#about">${tr("من نحن")}</a><a href="#services">${tr("خدماتنا")}</a><a href="#new">${tr("طلب الدم")}</a><a href="#track">${tr("طلباتي")}</a><a href="#contact" data-service="${tr("استفسار عام")}">${tr("تواصل معنا")}</a></nav>
         <div class="networks" dir="ltr">${icons}</div>
       </div>
