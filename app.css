@@ -47,6 +47,40 @@ html{-webkit-tap-highlight-color:transparent}
   html[lang=en] .landing h1,html[lang=en] .landing h2{letter-spacing:-0.02em}
 }
 
+/* Blood request flow */
+.stepMeter{display:none}
+@media (max-width:850px){
+  body.focusFlow{padding-bottom:env(safe-area-inset-bottom)}
+  body.focusFlow .tabBar{display:none}
+  .intake{scroll-margin-top:84px}
+  .intake h1{font-size:clamp(26px,7.5vw,34px);line-height:1.25;margin-bottom:6px}
+  .intake > p{font-size:15px;line-height:1.7;color:#486178;margin-top:0}
+  .intake ol{display:none}
+  .stepMeter{display:block;margin:14px 0 18px}
+  .stepMeter p{margin:0 0 10px;font-size:15px;color:#486178}
+  .stepMeter b{font-family:"Manrope Variable",sans-serif;color:#102945}
+  .stepMeter span{color:#ca153e;font-weight:800}
+  .stepMeter i{display:block;height:6px;border-radius:6px;background:#dbe7f0;overflow:hidden;position:relative}
+  .stepMeter i:after{content:"";position:absolute;inset-block:0;inset-inline-start:0;width:100%;border-radius:6px;background:#ca153e;
+    transform:scaleX(var(--done));transform-origin:right;transition:transform .45s cubic-bezier(.2,.9,.25,1)}
+  html[lang=en] .stepMeter i:after{transform-origin:left}
+  .intakeStep label{font-size:15px}
+  .intake input,.intake select,.intake textarea{font-size:16px}
+  .intake input[type=number]{font-family:"Manrope Variable",sans-serif}
+
+  /* Actions stay under the thumb, on a material the form scrolls beneath */
+  .intake .stepNav{position:sticky;bottom:0;z-index:5;margin:18px -16px -16px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+    display:flex;gap:10px;background:rgba(243,248,252,.86);-webkit-backdrop-filter:blur(18px) saturate(180%);backdrop-filter:blur(18px) saturate(180%);
+    border-radius:0 0 16px 16px;box-shadow:0 -10px 18px -16px rgba(16,41,69,.5)}
+  .intake .stepNav button{min-height:52px;border-radius:15px;font-size:17px}
+  .intake .stepNav [type=submit]{flex:1}
+  .intake .stepNav [data-back]{flex:0 0 32%;background:#fff;color:#102945;border:1px solid #cddbe6}
+}
+@media (max-width:850px) and (prefers-reduced-motion:reduce){.stepMeter i:after{transition:none}}
+
+@media (max-width:850px) and (prefers-reduced-transparency:reduce){
+  .intake .stepNav{background:#f3f8fc;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
 @media (max-width:850px) and (prefers-reduced-transparency:reduce){
   header.scrolled,.tabBar{background:#fff;-webkit-backdrop-filter:none;backdrop-filter:none}
 }

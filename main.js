@@ -10,7 +10,7 @@ import "./portal.css";
 import "./finish.css";
 import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
 import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
-import "./app.js";
+import { enterStep } from "./app.js";
 localStorage.removeItem("aekrDemo");
 bindContact(() => api("whatsapp"));
 document.addEventListener("change", logoPreview);
@@ -559,6 +559,7 @@ function newOrder() {
   return `<div class="intake"><h1>${t("طلب الدم ومشتقاته", "Request blood or components")}</h1>
 <p>${t("انقل البيانات من طلب الطبيب. الحقول المعلّمة بنجمة مطلوبة. لا يضمن الطلب التوافر.", "Use the doctor’s request. Required fields are marked with an asterisk. Availability is not guaranteed.")}</p>
 <ol>${steps.map((s, i) => `<li ${i === 0 ? 'aria-current="step"' : ""}>${i + 1} · ${s}</li>`).join("")}</ol>
+<div class="stepMeter" style="--done:${1 / steps.length}"><p aria-live="polite">${english ? "Step" : "الخطوة"} <b>1</b> ${english ? "of" : "من"} ${steps.length} · <span>${steps[0]}</span></p><i></i></div>
 <form data-act="request" novalidate>${hiddenField("key", refKey())}${hiddenField("configVersion", c.version)}
 <div class="intakeStep">${productFields()}
 <div class="duo">${options("abo", coreName("abo"), { A: "A", B: "B", AB: "AB", O: "O", "?": t("غير معلوم", "Unknown") })}${options("rh", coreName("rh"), { "+": t("موجب +", "Positive +"), "-": t("سالب −", "Negative −"), "?": t("غير معلوم", "Unknown") })}</div>
@@ -822,6 +823,15 @@ function moveStep(f, delta) {
         ? el.setAttribute("aria-current", "step")
         : el.removeAttribute("aria-current"),
     );
+  const meter = f.parentElement.querySelector(".stepMeter");
+  if (meter) {
+    meter.style.setProperty("--done", (j + 1) / steps.length);
+    meter.querySelector("b").textContent = j + 1;
+    meter.querySelector("span").textContent = f.parentElement
+      .querySelectorAll("li")
+      [j].textContent.replace(/^\d+ · /, "");
+  }
+  enterStep(steps[j], delta);
   f.querySelector("[data-back]").hidden = !j;
   f.querySelector("[type=submit]").textContent =
     j === 5 ? tr("إرسال الطلب") : tr("التالي");

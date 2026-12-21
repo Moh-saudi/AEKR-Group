@@ -9,6 +9,7 @@ import {
   ClipboardList,
   CircleUserRound,
 } from "lucide";
+import { spring, reducedMotion } from "./fluid.js";
 import "./app.css";
 
 const t = (ar, en) => (english ? en : ar);
@@ -40,6 +41,8 @@ const owners = {
 };
 function mark() {
   const page = location.hash.slice(1).split("?")[0];
+  // A blood request is a focused task: the tab bar steps aside for its own actions.
+  document.body.classList.toggle("focusFlow", page === "new");
   for (const a of bar.children) {
     const on = owners[a.dataset.tab].includes(page);
     a.classList.toggle("active", on);
@@ -68,3 +71,22 @@ addEventListener(
 
 // iOS Safari/WebView only applies :active styles when a touch listener exists.
 document.addEventListener("touchstart", () => {}, { passive: true });
+
+// Steps slide in from the side they are heading to (forward = reading direction),
+// starting from wherever the previous motion left them.
+let stepSpring, stepEl;
+export function enterStep(el, delta) {
+  stepSpring?.stop();
+  if (stepEl) stepEl.style.transform = stepEl.style.opacity = "";
+  stepEl = el;
+  if (reducedMotion() || !matchMedia("(max-width: 850px)").matches) return;
+  const from = delta * (english ? 1 : -1) * 36;
+  stepSpring = spring(
+    (x) => {
+      el.style.transform = x ? `translateX(${x}px)` : "";
+      el.style.opacity = x ? String(1 - Math.min(0.6, Math.abs(x) / 60)) : "";
+    },
+    { damping: 1, response: 0.32 },
+  );
+  stepSpring.to(0, { from });
+}
