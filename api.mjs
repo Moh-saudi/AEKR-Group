@@ -29,6 +29,7 @@ function cents(v) {
 }
 const roles = ["member", "coordinator", "bank", "finance", "admin"];
 const denied = "لا تملك صلاحية هذا الإجراء";
+const sectors = ["tourism", "energy", "marketplace", "healthcare", "living", "blood"];
 export function registerAPI(app, db, limit) {
   const all = (sql, ...a) => db.prepare(sql).all(...a),
     one = (sql, ...a) => db.prepare(sql).get(...a),
@@ -48,6 +49,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     "CREATE TABLE IF NOT EXISTS settings(name TEXT PRIMARY KEY,value TEXT NOT NULL);INSERT OR IGNORE INTO settings VALUES('whatsapp','201001242884')",
   );
   db.exec("CREATE TABLE IF NOT EXISTS partners(id INTEGER PRIMARY KEY AUTOINCREMENT,ar TEXT NOT NULL,en TEXT NOT NULL,image TEXT NOT NULL)");
+  db.exec("CREATE TABLE IF NOT EXISTS testimonials(id INTEGER PRIMARY KEY AUTOINCREMENT,name_ar TEXT NOT NULL,name_en TEXT NOT NULL,sector TEXT NOT NULL,quote_ar TEXT NOT NULL,quote_en TEXT NOT NULL,image TEXT NOT NULL,video TEXT,active INTEGER NOT NULL DEFAULT 1,created TEXT DEFAULT CURRENT_TIMESTAMP)");
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -106,6 +108,17 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     next();
   });
   app.get("/api/partners", (_req,res) => res.json(all("SELECT * FROM partners ORDER BY id")));
+  const stories = (admin) =>
+    all(
+      "SELECT id,name_ar,name_en,sector,quote_ar,quote_en,image,video,active FROM testimonials" +
+        (admin ? "" : " WHERE active=1") +
+        " ORDER BY id DESC",
+    );
+  app.get("/api/testimonials", (_req, res) => res.json(stories(false)));
+  app.get("/api/testimonials/all", (req, res) => {
+    check(req.me?.role === "admin", denied, 403);
+    res.json(stories(true));
+  });
   app.get("/api/whatsapp", (req, res) => res.json({ number: contactNumber() }));
 
   intake({
@@ -281,6 +294,21 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           admin();
           check(one("SELECT id FROM partners WHERE id=?",id));
           run("DELETE FROM partners WHERE id=?",id);
+        } else if (act === "addTestimonial") {
+          admin();
+          const image = str(d.image, 240000);
+          check(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+=*$/.test(image), "اختر صورة صالحة");
+          check(sectors.includes(d.sector), "اختر المجال");
+          check(one("SELECT count(*) n FROM testimonials").n < 60, "الحد الأقصى 60 تجربة");
+          target = run(
+            "INSERT INTO testimonials(name_ar,name_en,sector,quote_ar,quote_en,image) VALUES(?,?,?,?,?,?)",
+            str(d.name_ar), str(d.name_en), d.sector, str(d.quote_ar, 600), str(d.quote_en, 700), image,
+          ).lastInsertRowid;
+        } else if (act === "toggleTestimonial" || act === "deleteTestimonial") {
+          admin();
+          check(one("SELECT id FROM testimonials WHERE id=?", id));
+          if (act === "deleteTestimonial") run("DELETE FROM testimonials WHERE id=?", id);
+          else run("UPDATE testimonials SET active=1-active WHERE id=?", id);
         } else if (act === "setWhatsApp") {
           admin();
           const value = str(d.number, 30)

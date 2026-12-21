@@ -15,6 +15,9 @@
 - https://commons.wikimedia.org/wiki/File:Instagram_logo_2022.svg
 - https://commons.wikimedia.org/wiki/File:LinkedIn_icon.svg
 - https://commons.wikimedia.org/wiki/File:YouTube_full-color_icon_(2017).svg
+### تجارب العملاء
+يضيف المدير التجارب من #testimonials: الاسم بالعربية والإنجليزية، والمجال، والتجربة باللغتين، وصورة حقيقية لصاحبها بعد موافقته. تُقص الصورة مربعة وتُضغط في المتصفح قبل الحفظ. يظهر القسم في الرئيسية فقط عند وجود تجربة مفعّلة، ويتبدّل كل 30 ثانية. يمكن إخفاء التجربة أو حذفها. عمود video جاهز في الجدول لعرض فيديو مستقبلًا مكان الصورة عند إضافة رابطه، لكن رفع الفيديو غير متاح بعد.
+
 ## الهاتف
 شغّل npm run sync بعد تعديل الملفات. لربط Android بالخادم المحلي عبر USB شغّل adb reverse tcp:5190 tcp:5190 ثم ثبّت ملف APK. البناء المحلي يحتاج JDK 21 وAndroid SDK 36 وgradlew.bat assembleDebug من مجلد android. مشروع iOS يحتاج macOS وXcode وفريق توقيع. للتشغيل المستقل اضبط VITE_API_ORIGIN على أصل HTTPS للخادم دون شرطة نهائية قبل المزامنة والبناء.
 ## النشر

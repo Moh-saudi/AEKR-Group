@@ -1,4 +1,5 @@
 import { partnerStrip } from "./partners.js";
+import { testimonialShell, testimonialSlider } from "./testimonials.js";
 import { shortcuts, bindLookup, highlights } from "./discover.js";
 import catalog from "./catalog.json";
 import { Plane } from "lucide";
@@ -184,12 +185,16 @@ fetch("/client/info.json", { cache: "no-store" })
   })
   .catch(() => console.warn(`${tr("راجع ملف بيانات الشركة")}`));
 footer();
-export function home(main, loadPartners) {
+// Blood donation is not open yet: shown beside the request button, disabled until launch.
+export const donateSoon = () =>
+  `<button type="button" class="donateSoon" disabled aria-disabled="true">${icon(HeartPulse)} ${english ? "Donate blood" : "التبرع بالدم"}<small>${english ? "Coming soon" : "قريبًا"}</small></button>`;
+export function home(main, loadPartners, loadStories = async () => []) {
   main.innerHTML = `<div class="landing">
 <div class="hero" aria-label="${tr("عن المجموعة")}" role="region"><div class="scene"></div><div class="controls"><button aria-label="${tr("السابق")}">${icon(ChevronRight)}</button>${slides.map((_, i) => `<button class="dot" aria-label="${slides[i][1]} ${slides[i][2]}"></button>`).join("")}<button aria-label="${tr("التالي")}">${icon(ChevronLeft)}</button><button class="pause"></button></div></div>
-<a class="mobileBlood" href="#new">${icon(Droplet)} ${tr("طلب الدم")} ${icon(ArrowLeft)}</a>
+<div class="mobileBloodRow"><a class="mobileBlood" href="#new">${icon(Droplet)} ${tr("طلب الدم")} ${icon(ArrowLeft)}</a>${donateSoon()}</div>
 ${shortcuts()}<section class="partnerRail" hidden><div><h2>${tr("شركاؤنا")}</h2><button type="button"></button></div><div class="logoWindow"><div class="logoTrack" dir="ltr"></div></div></section>
 ${services(groups, icon)}
+${testimonialShell()}
 ${highlights()}<div id="founder"></div></div>`;
   const root = main.firstElementChild,
     q = (s) => root.querySelector(s);
@@ -201,6 +206,9 @@ ${highlights()}<div id="founder"></div></div>`;
   });
   loadPartners().catch(()=>[]).then(items=>{
     if(root.isConnected) partnerStrip(q(".partnerRail"),local.concat(items));
+  });
+  loadStories().catch(() => []).then((items) => {
+    if (root.isConnected) testimonialSlider(q(".clientStories"), items);
   });
   let current = 0,
     paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
