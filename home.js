@@ -1,4 +1,5 @@
 import { partnerStrip } from "./partners.js";
+import { spring, horizontalDrag, project, reducedMotion } from "./fluid.js";
 import { testimonialShell, testimonialSlider } from "./testimonials.js";
 import { shortcuts, bindLookup, highlights } from "./discover.js";
 import catalog from "./catalog.json";
@@ -233,6 +234,7 @@ ${highlights()}<div id="founder"></div></div>`;
     if (!paused)
       timer = setInterval(() => {
         if (
+          !dragging &&
           !document.hidden &&
           !q(".scene").matches(":focus-within") &&
           menu.hidden
@@ -256,31 +258,50 @@ ${highlights()}<div id="founder"></div></div>`;
       }),
   );
 
-  let start;
-  q(".hero").addEventListener(
-    "touchstart",
-    (e) => {
-      start = e.touches[0];
+  // Hero pager: the slide follows the finger 1:1, then a spring finishes the move
+  // with the finger's velocity. Grabbing it mid-flight picks it up where it is.
+  const scene = q(".scene"),
+    slide = spring((x) => {
+      scene.style.transform = x ? `translateX(${x}px)` : "";
+      scene.style.opacity = x ? String(1 - Math.min(0.35, Math.abs(x) / q(".hero").offsetWidth)) : "";
+    }, { damping: 1, response: 0.35 });
+  let dragging = false,
+    base = 0;
+  horizontalDrag(q(".hero"), {
+    onStart() {
+      dragging = true;
+      stopSlides();
+      slide.stop();
+      scene.style.animation = "none";
+      base = slide.value;
     },
-    { passive: true },
-  );
-  q(".hero").addEventListener(
-    "touchend",
-    (e) => {
-      if (!start) return;
-      const end = e.changedTouches[0],
-        dx = end.clientX - start.clientX;
-      if (
-        Math.abs(dx) > 55 &&
-        Math.abs(dx) > Math.abs(end.clientY - start.clientY) * 1.5
-      ) {
-        show(current + (dx > 0 !== english ? 1 : -1));
+    onMove(dx) {
+      slide.set(base + dx);
+    },
+    onEnd(dx, velocity) {
+      dragging = false;
+      const width = q(".hero").offsetWidth,
+        x = base + dx,
+        landing = x + project(velocity);
+      // Arabic: pulling right shows the next slide; English mirrors it.
+      if (Math.abs(landing) < width / 2 || reducedMotion()) {
+        if (reducedMotion() && Math.abs(landing) >= width / 2) {
+          slide.set(0);
+          show(current + (landing > 0 !== english ? 1 : -1));
+        } else slide.to(0, { initialVelocity: velocity });
         run();
+        return;
       }
-      start = null;
+      const side = Math.sign(landing);
+      slide.to(side * width, { initialVelocity: velocity }, () => {
+        show(current + (side > 0 !== english ? 1 : -1));
+        scene.style.animation = "none";
+        // The new slide arrives from the opposite edge, continuing the same motion.
+        slide.to(0, { from: -side * width * 0.35, initialVelocity: velocity * 0.4 });
+        run();
+      });
     },
-    { passive: true },
-  );
+  });
   show(5);
   run();
   setup(root);

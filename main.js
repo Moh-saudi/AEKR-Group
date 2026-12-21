@@ -10,6 +10,7 @@ import "./portal.css";
 import "./finish.css";
 import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
 import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
+import "./app.js";
 localStorage.removeItem("aekrDemo");
 bindContact(() => api("whatsapp"));
 document.addEventListener("change", logoPreview);
