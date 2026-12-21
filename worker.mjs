@@ -140,7 +140,7 @@ async function handle(r, env) {
           headers: { Location: url.searchParams.get("lang") === "en" ? "/?lang=en&access=blocked" : "/?access=blocked" },
         })
       : new Response("Forbidden", { status: 403 });
-  if (r.method === "GET" && ["/mark.svg", "/social/whatsapp.svg", "/preview/mesk-vlab.png", "/preview/request.js"].includes(url.pathname)) return env.ASSETS.fetch(r);
+  if (r.method === "GET" && ["/mark.svg", "/logo.webp", "/logo.png", "/favicon-32.png", "/favicon-64.png", "/apple-touch-icon.png", "/social/whatsapp.svg", "/preview/mesk-vlab.png", "/preview/request.js"].includes(url.pathname)) return env.ASSETS.fetch(r);
   if (url.pathname === "/unlock" && r.method === "POST") {
     const code = String((await r.formData()).get("code") || "");
     if (authorized(code))

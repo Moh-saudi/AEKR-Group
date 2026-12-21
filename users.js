@@ -67,7 +67,7 @@ ${block(
     tr("إنشاء الحساب"),
   ),
 )}
-<div class="userTools" role="search">
+<div class="userFilters" role="search">
 <label>${tr("بحث")}<input type="search" data-user-filter="q" placeholder="${tr("الاسم أو البريد أو رقم الحساب")}" value="${esc(filter.q)}"></label>
 <label>${tr("الدور")}<select data-user-filter="role">${option("", tr("كل الأدوار"), filter.role)}${Object.entries(roles)
     .map(([v, t]) => option(v, t, filter.role))

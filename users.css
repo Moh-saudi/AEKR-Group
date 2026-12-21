@@ -3,9 +3,9 @@
 .roleChips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
 .roleChips span{display:inline-flex;align-items:baseline;gap:6px;padding:7px 12px;border:1px solid #dbe6ee;border-radius:999px;background:#fff;color:#486178;font-size:13.5px}
 .roleChips b{color:#102945;font-size:15px}
-.userTools{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:16px 0 6px;padding:14px;border:1px solid #e3ebf1;border-radius:16px;background:#f7f9fb}
-.userTools label{display:grid;gap:6px;margin:0;font-size:13.5px;color:#486178}
-.userTools input,.userTools select{width:100%;margin:0}
+.userFilters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:12px;align-items:end;margin:16px 0 6px;padding:14px;border:1px solid #e3ebf1;border-radius:16px;background:#f7f9fb}
+.userFilters label{display:grid;gap:6px;margin:0;font-size:13.5px;color:#486178}
+.userFilters input,.userFilters select{width:100%;margin:0}
 .userCount{margin:6px 2px 12px;color:#5b7085;font-size:13px}
 .userList{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px}
 .userCard{display:block;margin:0;padding:16px;border:1px solid #e3ebf1;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(16,41,69,.04)}
@@ -39,7 +39,7 @@
 .passRow input{flex:1;margin:0;font-family:ui-monospace,Menlo,monospace}
 .passRow .ghost{flex:none;padding:0 14px;border:1px solid #cfdce6;border-radius:12px;background:#fff;color:#102945;font-weight:600;cursor:pointer}
 @media(max-width:850px){
-  .userTools{grid-template-columns:1fr 1fr}
-  .userTools label:first-child{grid-column:1/-1}
+  .userFilters{grid-template-columns:1fr 1fr}
+  .userFilters label:first-child{grid-column:1/-1}
   .userList{grid-template-columns:1fr}
 }

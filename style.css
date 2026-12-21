@@ -246,3 +246,13 @@ label > * {
     flex: auto;
   }
 }
+.logo .brandLogo {
+  display: block;
+  width: auto;
+  height: 56px;
+}
+@media (max-width: 850px) {
+  .logo .brandLogo {
+    height: 40px;
+  }
+}

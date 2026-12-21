@@ -11,7 +11,7 @@ export function previewPage(en, error) {
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="same-origin">
 <title>AEKR · Staging</title>
-<link rel="icon" href="/mark.svg">
+<link rel="icon" type="image/png" href="/favicon-32.png">
 <script defer src="/preview/request.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -55,7 +55,7 @@ details{scroll-margin-top:18px}
 </style>
 <main>
 <header>
-<nav><b dir="ltr"><img src="/mark.svg" width="37" alt="">${t("أيكر جروب","AEKR Group")}</b><a href="/?lang=${t("en","ar")}" lang="${t("en","ar")}">${t("English","العربية")}</a></nav>
+<nav><b dir="ltr" style="display:inline-flex;padding:6px 10px;border-radius:12px;background:#fff"><img src="/logo.webp" style="display:block;height:44px;width:auto" alt="${t("أيكر جروب","AEKR Group")}"></b><a href="/?lang=${t("en","ar")}" lang="${t("en","ar")}">${t("English","العربية")}</a></nav>
 <div><small>${t("معاينة خاصة","Private preview")}</small>
 <h1>${t("الموقع تحت الإنشاء","Site under construction")}</h1>
 <p>${t("نعمل على تجهيز منصة أيكر جروب. يمكنك استكشاف النسخة الحالية قبل الإطلاق باستخدام رمز الدخول.","We’re preparing the AEKR Group platform for launch. Use your access code to explore the current version.")}</p></div>
