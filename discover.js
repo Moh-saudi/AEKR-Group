@@ -1,7 +1,7 @@
 import { english, tr } from "./language.js";
 import dictionary from "./translations.json";
 import catalog from "./catalog.json";
-import { Search, ClipboardList, Droplet, createElement } from "lucide";
+import { Search, ClipboardList, Droplet, HeartPulse, createElement } from "lucide";
 import "./discover.css";
 const t = (ar, en) => (english ? en : ar);
 const svg = (i) => createElement(i).outerHTML;
@@ -10,6 +10,7 @@ export function shortcuts() {
   return `<div class="quickAccess">
  <label>${svg(Search)}<input type="search" aria-label="${t("ابحث في كل الخدمات", "Search all services")}" placeholder="${t("ابحث عن خدمة", "Find a service")}"></label>
  <a href="#new">${svg(Droplet)} ${t("طلب تنسيق دم", "Request blood")}</a>
+ <button type="button" class="donateSoon" disabled aria-disabled="true">${svg(HeartPulse)} ${t("التبرع بالدم", "Donate blood")}<small>${t("قريبًا", "Coming soon")}</small></button>
  <a href="#track">${svg(ClipboardList)} ${tr("طلباتي")}</a>
  </div><div class="matches" hidden aria-live="polite"></div>`;
 }

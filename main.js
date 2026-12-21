@@ -9,9 +9,11 @@ import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import "./portal.css";
 import "./finish.css";
 import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
+import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
 localStorage.removeItem("aekrDemo");
 bindContact(() => api("whatsapp"));
 document.addEventListener("change", logoPreview);
+document.addEventListener("change", photoPreview);
 const main = document.querySelector("main"),
   account = document.querySelector("#account"),
   notice = document.querySelector("#notice");
@@ -229,6 +231,9 @@ const auditLabels = {
   cancel: ["إلغاء الطلب", "Request canceled"],
   addPartner: ["إضافة شريك","Partner added"],
   deletePartner: ["حذف شريك","Partner removed"],
+  addTestimonial: ["إضافة تجربة عميل", "Client story added"],
+  toggleTestimonial: ["إظهار أو إخفاء تجربة", "Client story visibility"],
+  deleteTestimonial: ["حذف تجربة عميل", "Client story removed"],
   setWhatsApp: ["تغيير رقم واتساب", "WhatsApp number changed"],
 };
 function admin() {
@@ -1074,6 +1079,7 @@ function portal(p) {
   if (is("admin"))
     pages.settings = [sayBlood("إعدادات الطلب", "Request settings"), configure];
   if (is("admin")) pages.partners = [tr("شركاؤنا"), () => partnerPanel(db.partners,form,esc)];
+  if (is("admin")) pages.testimonials = [english ? "Client stories" : "تجارب العملاء", () => testimonialPanel(db.testimonials, form)];
   if (is("admin")) pages.admin = [`${tr("المستخدمون")}`, admin];
   if (is("coordinator", "admin", "bank"))
     pages.banks = [`${tr("المراكز")}`, () => orders(true)];
@@ -1165,7 +1171,7 @@ async function render() {
     return;
   }
   if (landing) {
-    home(main, () => api("partners"));
+    home(main, () => api("partners"), () => api("testimonials"));
     return;
   }
   main.innerHTML = `<p>${tr("جارٍ التحميل")}…</p>`;
@@ -1200,6 +1206,7 @@ async function render() {
     const data = await api("data");
     if (n !== revision) return;
     if (p === "partners" && data.me.role === "admin") data.partners = await api("partners");
+    if (p === "testimonials" && data.me.role === "admin") data.testimonials = await api("testimonials/all");
     if (n !== revision) return;
     db = data;
     me = db.me;
@@ -1231,6 +1238,7 @@ main.addEventListener("submit", async (e) => {
       "toggleOption",
       "toggleBank",
       "deletePartner",
+      "deleteTestimonial",
       "toggleUser",
       "role",
     ].includes(act) &&
@@ -1242,6 +1250,7 @@ main.addEventListener("submit", async (e) => {
   submit.disabled = true;
   try {
     if (act === "addPartner") data.image = await prepareLogo(f);
+    if (act === "addTestimonial") data.image = await preparePhoto(f);
     if (act === "request") {
       await encodeFiles(f, data);
       data.variants = new FormData(f).getAll("variants");
