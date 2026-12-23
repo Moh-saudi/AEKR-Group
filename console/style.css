@@ -494,3 +494,6 @@ button:disabled { opacity: 0.5; pointer-events: none; }
   .list, .tile, .stats { box-shadow: none; border: 1px solid #ccc; }
   body, html { background: #fff; }
 }
+
+/* English sub-lines (emails, English names) stay on the reading edge in Arabic rows. */
+[dir="rtl"] .rowMain [dir="ltr"] { text-align: right; }
