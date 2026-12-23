@@ -30,6 +30,19 @@ function cents(v) {
 const roles = ["member", "coordinator", "bank", "finance", "admin"];
 const denied = "لا تملك صلاحية هذا الإجراء";
 const sectors = ["tourism", "energy", "marketplace", "healthcare", "living", "blood"];
+const sources = ["web", "phone", "whatsapp", "visit", "email"];
+const statuses = ["new", "progress", "done"];
+// Egyptian and international numbers, Arabic digits accepted; stored as 2010…
+export function phoneNumber(v) {
+  const p = str(v, 32)
+    .replace(/[٠-٩]/g, (c) => String(c.charCodeAt(0) - 1632))
+    .replace(/[\s()+-]/g, "")
+    .replace(/^00/, "")
+    .replace(/^01/, "201");
+  check(/^[1-9]\d{7,14}$/.test(p), "راجع رقم الهاتف");
+  return p;
+}
+const optional = (v, max) => (typeof v === "string" && v.trim() ? str(v, max) : null);
 export function registerAPI(app, db, limit) {
   const all = (sql, ...a) => db.prepare(sql).all(...a),
     one = (sql, ...a) => db.prepare(sql).get(...a),
@@ -54,6 +67,23 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     try {
       db.exec("ALTER TABLE users ADD COLUMN " + col);
     } catch {}
+  // Every request is recorded, whatever channel it came through: a visitor on
+  // the site, or staff typing in a call, a WhatsApp chat or a visit.
+  for (const col of [
+    "name TEXT",
+    "phone TEXT",
+    "message TEXT",
+    "sector TEXT",
+    "source TEXT DEFAULT 'web'",
+    "author INTEGER REFERENCES users",
+    "status TEXT DEFAULT 'new'",
+    "note TEXT",
+    "updated TEXT",
+  ])
+    try {
+      db.exec("ALTER TABLE inquiries ADD COLUMN " + col);
+    } catch {}
+  db.exec("UPDATE inquiries SET status='done' WHERE done=1 AND status='new'");
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -124,6 +154,23 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     res.json(stories(true));
   });
   app.get("/api/whatsapp", (req, res) => res.json({ number: contactNumber() }));
+  app.post("/api/inquire", limit(), (req, res) => {
+    const d = req.body || {};
+    const id = tx(() => {
+      const target = run(
+        "INSERT INTO inquiries(owner,service,name,phone,message,sector,source,status,updated) VALUES(?,?,?,?,?,?,'web','new',datetime('now'))",
+        req.me?.active ? req.me.id : null,
+        str(d.service),
+        str(d.name),
+        phoneNumber(d.phone),
+        optional(d.message, 1000),
+        sectors.includes(d.sector) ? d.sector : null,
+      ).lastInsertRowid;
+      log(req.me?.active ? req.me.id : null, "inquiry", target, "web");
+      return target;
+    });
+    res.json({ id, number: contactNumber() });
+  });
 
   intake({
     limit,
@@ -224,7 +271,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         (a ? ",hospital,blood,units,owner" : "") +
         (fin && !a ? "" : ",ar,en,variant_ar,variant_en,type_id") +
         (ops
-          ? ",doctor,requester,relationship,phone,donors,lang,wa,consent"
+          ? ",doctor,requester,relationship,phone,donors,lang,wa,consent,source"
           : "") +
         " FROM orders LEFT JOIN order_products ON oid=orders.id " +
         (ops ? " LEFT JOIN intake ON request_id=orders.id " : "") +
@@ -252,9 +299,9 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       audit: a ? all("SELECT * FROM audit ORDER BY id DESC LIMIT 200") : [],
       payments: fin ? all("SELECT * FROM payments ORDER BY id DESC") : [],
       ledger: fin ? all("SELECT * FROM ledger ORDER BY id DESC") : [],
-      inquiries: a
+      inquiries: ops
         ? all(
-            "SELECT i.*,u.email,u.name FROM inquiries i LEFT JOIN users u ON u.id=i.owner ORDER BY i.id DESC",
+            "SELECT i.*,u.email,coalesce(i.name,u.name) name,w.name author_name FROM inquiries i LEFT JOIN users u ON u.id=i.owner LEFT JOIN users w ON w.id=i.author ORDER BY i.id DESC",
           )
         : all("SELECT * FROM inquiries WHERE owner=?", u.id),
     });
@@ -359,9 +406,36 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
             u.id,
             str(d.service),
           ).lastInsertRowid;
+        } else if (act === "record") {
+          allow("admin", "coordinator");
+          check(sectors.includes(d.sector) || d.sector === "general", "اختر القطاع");
+          check(sources.includes(d.source) && d.source !== "web", "اختر مصدر الطلب");
+          target = run(
+            "INSERT INTO inquiries(owner,service,name,phone,message,sector,source,author,status,updated) VALUES(NULL,?,?,?,?,?,?,?,'new',datetime('now'))",
+            optional(d.service, 90) || "استفسار عام",
+            str(d.name),
+            phoneNumber(d.phone),
+            optional(d.message, 1000),
+            d.sector === "general" ? null : d.sector,
+            d.source,
+            u.id,
+          ).lastInsertRowid;
+          detail = d.source;
+        } else if (act === "inquiryStatus") {
+          allow("admin", "coordinator");
+          check(statuses.includes(d.status), "اختر الحالة");
+          check(one("SELECT id FROM inquiries WHERE id=?", id), "الطلب غير موجود", 404);
+          run(
+            "UPDATE inquiries SET status=?,done=?,note=coalesce(?,note),updated=datetime('now') WHERE id=?",
+            d.status,
+            Number(d.status === "done"),
+            optional(d.note, 1000),
+            id,
+          );
+          detail = d.status;
         } else if (act === "resolve") {
-          admin();
-          run("UPDATE inquiries SET done=1 WHERE id=?", id);
+          allow("admin", "coordinator");
+          run("UPDATE inquiries SET done=1,status='done',updated=datetime('now') WHERE id=?", id);
         } else if (act === "user") {
           admin();
           target = create(d, d.role);

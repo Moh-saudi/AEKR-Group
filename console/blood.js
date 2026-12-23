@@ -45,6 +45,7 @@ export function bloodTools(c) {
     return (
       c.segmented("orders", [["open", t("قيد العمل", "In progress")], ["closed", t("منتهية", "Finished")], ["all", t("الكل", "All")]], f) +
       (waiting ? `<p class="callout bad">${icon(I.Droplet, 18)} ${t("طلبات بانتظار تعيين مركز:", "Requests waiting for a center:")} <b>${num(waiting)}</b></p>` : "") +
+      (is("admin", "coordinator") ? `<div class="tabTools"><a class="pillButton" href="/#new">${icon(I.Plus, 16)} ${t("طلب دم يدوي (تليفون أو واتساب)", "Manual blood request (phone or WhatsApp)")}</a></div>` : "") +
       `<div class="spaced">${list(rows.map(orderRow), empty(I.Droplet, t("لا توجد طلبات هنا", "No requests here")))}</div>`
     );
   }
@@ -62,7 +63,8 @@ export function bloodTools(c) {
       ${fact(t("المنتج", "Component"), [name(o), en ? o.variant_en : o.variant_ar].filter(Boolean).join(" · "))}
       ${fact(t("الكمية", "Quantity"), o.units ? `${num(o.units)} ${name(x?.unit) || ""}` : "")}${fact(t("الاستعجال", "Priority"), name(x?.priority))}
       ${fact(t("الموعد", "Appointment"), x?.appointment?.replace("T", " "))}${fact(t("المركز", "Center"), bankName(o.bank) || t("لم يُحدَّد بعد", "Not assigned"))}
-      ${fact(t("وقت الاستلام", "Received"), `${when(o.created)} · ${num(minutes)} ${t("دقيقة", "min")}`)}</dl>`;
+      ${fact(t("وقت الاستلام", "Received"), `${when(o.created)} · ${num(minutes)} ${t("دقيقة", "min")}`)}
+      ${o.source && o.source !== "web" ? fact(t("المصدر", "Source"), { phone: t("مكالمة", "Phone call"), whatsapp: t("واتساب", "WhatsApp"), visit: t("زيارة", "Visit"), email: t("بريد", "Email") }[o.source]) : ""}</dl>`;
     // Contact
     if (o.phone) {
       const msg = state.data.config?.messages?.[0]?.[o.lang || "ar"]?.replaceAll("{ref}", "AK-" + o.id) || "";

@@ -18,6 +18,10 @@ export function intake({
  requester TEXT NOT NULL,relationship TEXT NOT NULL,phone TEXT NOT NULL,
  donors INTEGER NOT NULL,lang TEXT NOT NULL,receipt TEXT UNIQUE NOT NULL,
  wa TEXT NOT NULL,consent INTEGER NOT NULL);`);
+  // Where the request came from. Staff typing in a call or chat set it; the site is "web".
+  try {
+    db.exec("ALTER TABLE intake ADD COLUMN source TEXT DEFAULT 'web'");
+  } catch {}
   function publicConfig() {
     const { templates, messages, ...c } = flow.config();
     for (const k of Object.keys(c))
@@ -77,8 +81,13 @@ export function intake({
       products.save(id, d);
       const lang = d.lang === "en" ? "en" : "ar";
       const consent = d.consent === "yes";
+      const staff = ["coordinator", "admin"].includes(req.me?.role);
+      const source =
+        staff && ["phone", "whatsapp", "visit", "email"].includes(d.source)
+          ? d.source
+          : "web";
       run(
-        "INSERT INTO intake VALUES(?,?,?,?,?,?,?,?,?,?)",
+        "INSERT INTO intake(request_id,doctor,requester,relationship,phone,donors,lang,receipt,wa,consent,source) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
         id,
         d.doctor ? str(d.doctor) : "",
         d.requester,
@@ -89,8 +98,9 @@ export function intake({
         receipt,
         consent ? "manual" : "off",
         Number(consent),
+        source,
       );
-      log(owner, "request", id, "");
+      log(owner, "request", id, source === "web" ? "" : source);
       return { id, send: consent, phone, lang };
     });
     res.json({ id: result.id, number: contactNumber() });

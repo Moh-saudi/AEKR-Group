@@ -46,10 +46,39 @@ export const waIcon =
   '<img class="waIcon" src="/social/whatsapp.svg" alt="" width="26" height="26">';
 const channel = document.createElement("dialog");
 channel.className = "channels";
-channel.innerHTML = `<button class="close">${tr("إغلاق")}</button><h2></h2><div class="contact"></div>`;
+channel.innerHTML = `<button class="close">${tr("إغلاق")}</button><h2></h2><div class="contact"></div>
+<form class="callback" novalidate><p>${english ? "Or leave your details and we will call you." : "أو اترك بياناتك ونتصل بك."}</p>
+<label>${english ? "Name" : "الاسم"}<input name="name" autocomplete="name" maxlength="90" required></label>
+<label>${english ? "Phone" : "رقم الهاتف"}<input name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" maxlength="32" required></label>
+<label>${english ? "Your request (optional)" : "طلبك (اختياري)"}<textarea name="message" rows="3" maxlength="1000"></textarea></label>
+<p class="formNote" role="status"></p><button class="send">${english ? "Request a call" : "اطلب اتصال"}</button></form>`;
 document.body.append(channel);
 channel.querySelector("button").onclick = () => channel.close();
-export function bindContact(fetchNumber) {
+export function bindContact(fetchNumber, send) {
+  const callback = channel.querySelector(".callback");
+  callback.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const note = callback.querySelector(".formNote"),
+      button = callback.querySelector(".send");
+    const d = Object.fromEntries(new FormData(callback));
+    if (!d.name.trim() || !d.phone.trim()) {
+      note.textContent = english ? "Enter your name and phone number." : "اكتب اسمك ورقم هاتفك.";
+      return;
+    }
+    button.disabled = true;
+    try {
+      const r = await send({ ...d, service: channel.querySelector("h2").textContent, sector: callback.dataset.sector || "" });
+      callback.reset();
+      callback.classList.add("sent");
+      note.textContent = english
+        ? `Request #${r.id} recorded. Our team will call you soon.`
+        : `تم تسجيل طلبك رقم ${r.id}. فريقنا هيتواصل معاك قريبًا.`;
+    } catch (err) {
+      note.textContent = err.message || (english ? "Could not send. Try again." : "تعذّر الإرسال. حاول مرة أخرى.");
+    } finally {
+      button.disabled = false;
+    }
+  });
   document.addEventListener("click", async (e) => {
     const trigger = e.target.closest("[data-service]");
     if (!trigger) return;
@@ -57,6 +86,9 @@ export function bindContact(fetchNumber) {
     const topic = trigger.dataset.service;
     sessionStorage.service = topic;
     channel.querySelector("h2").textContent = topic;
+    callback.dataset.sector = trigger.closest("[data-sector]")?.dataset.sector || "";
+    callback.querySelector(".formNote").textContent = "";
+    callback.classList.remove("sent");
     channel.querySelector(".contact").textContent =
       `${tr("جارٍ تحميل طرق التواصل")}…`;
     channel.showModal();
@@ -83,9 +115,7 @@ export function bindContact(fetchNumber) {
           "</a>"
         : '<button class="waLink" disabled>' +
           label +
-          `</button><small>${tr("رقم واتساب الإدارة غير متاح حاليًا")}</small>`) +
-      `<a class="internal" href="#contact">${tr("سجّل طلب تواصل مع الإدارة")} ${tr("←")}</a>`;
-    channel.querySelector(".internal").onclick = () => channel.close();
+          `</button><small>${tr("رقم واتساب الإدارة غير متاح حاليًا")}</small>`);
   });
 }
 window.addEventListener("hashchange", () => channel.close());

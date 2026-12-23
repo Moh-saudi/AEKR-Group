@@ -49,7 +49,7 @@ import {
   Pencil,
   Wallet,
 } from "lucide";
-import { field, area, select, sheetForm, password, preparePhoto, prepareLogo, encodeFile } from "./forms.js";
+import { field, area, select, sheetForm, inlineForm, password, preparePhoto, prepareLogo, encodeFile } from "./forms.js";
 import { bloodTools } from "./blood.js";
 import "./style.css";
 
@@ -190,8 +190,16 @@ const team = ["admin", "coordinator", "bank", "finance"];
 const isAdmin = () => state.me?.role === "admin";
 
 /* ---------- derived ---------- */
+// Older rows only had a service name and a done flag; newer ones carry their own sector and status.
 const inquiries = () =>
-  state.data.inquiries.map((q) => ({ ...q, sector: sectorOf(q.service) }));
+  state.data.inquiries.map((q) => ({ ...q, sector: q.sector || sectorOf(q.service), status: q.status || (q.done ? "done" : "new"), done: q.status ? q.status === "done" : q.done }));
+const sourceName = { web: t("الموقع", "Website"), phone: t("مكالمة", "Phone call"), whatsapp: t("واتساب", "WhatsApp"), visit: t("زيارة", "Visit"), email: t("بريد", "Email") };
+const statusName = { new: [t("جديد", "New"), "warn"], progress: [t("جاري المتابعة", "In progress"), "info"], done: [t("تم", "Done"), "good"] };
+const statusPill = (q) => pill(...statusName[q.status]);
+const telLink = (p) => "+" + String(p).replace(/^\+/, "");
+const localPhone = (p) => (String(p).startsWith("20") ? "0" + String(p).slice(2) : "+" + p);
+const recordButton = (sectorKey = "") =>
+  `<button class="pillButton" data-sheet="record"${sectorKey ? ` data-sector="${sectorKey}"` : ""}>${icon(Plus, 16)} ${t("تسجيل طلب يدوي", "Record a request")}</button>`;
 function sectorStats(key) {
   const qs = inquiries().filter((q) => q.sector === key);
   const st = state.stories.filter((s) => s.sector === key);
@@ -242,8 +250,8 @@ function inquiryRow(q) {
   return `<button class="row" data-open="inquiry" data-id="${q.id}">
     <span class="avatar"${s ? ` style="--tint:${s.tint}"` : ""}>${initials(q.name, q.email)}</span>
     <span class="rowMain"><strong>${esc(q.name || q.email || t("زائر", "Visitor"))}</strong>
-      <small>${esc(tr(q.service) || t("استفسار عام", "General inquiry"))} · ${when(q.created)}</small></span>
-    ${q.done ? pill(t("تم التواصل", "Resolved"), "good") : pill(t("جديد", "New"), "warn")}
+      <small>${esc(tr(q.service) || t("استفسار عام", "General inquiry"))} · ${sourceName[q.source || "web"]} · ${when(q.created)}</small></span>
+    ${statusPill(q)}
     <span class="disclosure">${icon(forward, 18)}</span></button>`;
 }
 function storyRow(s) {
@@ -356,7 +364,7 @@ function sectorPage(key) {
   let body = "";
   if (tab === "requests") {
     const qs = inquiries().filter((q) => q.sector === key);
-    body = list(
+    body = `<div class="tabTools">${recordButton(key)}</div>` + list(
       [...qs.filter((q) => !q.done), ...qs.filter((q) => q.done)].map(inquiryRow),
       empty(Inbox, t("لا توجد طلبات تواصل لهذا القطاع بعد", "No inquiries for this sector yet"), t("تظهر هنا طلبات الزوار عند الضغط على «تواصل مع الإدارة» في صفحة القطاع.", "Visitors' requests appear here when they tap “Contact management” on the sector page.")),
     );
@@ -391,15 +399,15 @@ function inboxPage() {
     (q) =>
       (f === "all" || (f === "open" ? !q.done : q.done)) &&
       (where === "all" || q.sector === where) &&
-      (!term || [q.name, q.email, q.service].join(" ").toLowerCase().includes(term)),
+      (!term || [q.name, q.email, q.service, q.phone, q.message].join(" ").toLowerCase().includes(term)),
   );
   const chips = [["all", t("كل القطاعات", "All sectors")], ...sectors.map((s) => [s.key, s.name]), ["general", t("استفسار عام", "General")]]
     .map(([k, l]) => `<button class="filterChip" aria-pressed="${k === where}" data-filter="${k}">${esc(l)}</button>`)
     .join("");
   return (
-    largeTitle(t("الوارد", "Inbox"), t("كل طلبات التواصل من كل القطاعات", "Every inquiry from every sector")) +
+    largeTitle(t("الوارد", "Inbox"), t("كل الطلبات من كل القطاعات وكل القنوات", "Every request from every sector and channel"), recordButton()) +
     `<div class="toolbar">${segmented("inbox", [["open", t("مفتوحة", "Open")], ["done", t("تم التواصل", "Resolved")], ["all", t("الكل", "All")]], f)}
-     <label class="search">${icon(Search, 17)}<input type="search" data-search="inboxSearch" value="${esc(state.ui.inboxSearch || "")}" placeholder="${t("ابحث بالاسم أو البريد أو الخدمة", "Search name, email or service")}"></label></div>
+     <label class="search">${icon(Search, 17)}<input type="search" data-search="inboxSearch" value="${esc(state.ui.inboxSearch || "")}" placeholder="${t("ابحث بالاسم أو الهاتف أو الخدمة", "Search name, phone or service")}"></label></div>
      <div class="chips">${chips}</div>` +
     list(qs.map(inquiryRow), empty(Inbox, f === "open" ? t("لا توجد طلبات مفتوحة", "No open inquiries") : t("لا توجد نتائج", "No results")))
   );
@@ -514,19 +522,27 @@ function inquirySheet(id) {
   if (!q) return "";
   const s = sector(q.sector);
   const subject = encodeURIComponent(`AEKR Group · ${tr(q.service) || ""}`);
+  const wa = q.phone ? `https://wa.me/${q.phone}?text=${encodeURIComponent(t("مرحبًا، بخصوص طلبك عن ", "Hello, about your request for ") + (tr(q.service) || ""))}` : "";
   return `<h2 id="sheetTitle">${esc(q.name || q.email || t("زائر", "Visitor"))}</h2>
-    <p class="sheetSub">${q.done ? pill(t("تم التواصل", "Resolved"), "good") : pill(t("جديد", "New"), "warn")}</p>
+    <p class="sheetSub">${statusPill(q)} ${pill(sourceName[q.source || "web"], "mute")}</p>
     <dl class="facts">
       <div><dt>${t("القطاع", "Sector")}</dt><dd>${s ? chip(s, 15) + " " + esc(s.name) : t("استفسار عام", "General")}</dd></div>
       <div><dt>${t("الخدمة المطلوبة", "Topic")}</dt><dd>${esc(tr(q.service) || "—")}</dd></div>
-      <div><dt>${t("البريد", "Email")}</dt><dd dir="ltr">${esc(q.email || "—")}</dd></div>
+      ${q.phone ? `<div><dt>${t("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(localPhone(q.phone))}</dd></div>` : ""}
+      ${q.email ? `<div><dt>${t("البريد", "Email")}</dt><dd dir="ltr">${esc(q.email)}</dd></div>` : ""}
       <div><dt>${t("وقت الطلب", "Received")}</dt><dd>${when(q.created)}</dd></div>
+      ${q.author_name ? `<div><dt>${t("سجّله", "Entered by")}</dt><dd>${esc(q.author_name)}</dd></div>` : ""}
       <div><dt>${t("رقم الطلب", "Reference")}</dt><dd>#${num(q.id)}</dd></div>
     </dl>
-    <div class="sheetActions">
+    ${q.message ? `<h3 class="sheetHead3">${t("الطلب", "Request")}</h3><p class="note">${esc(q.message)}</p>` : ""}
+    ${q.note ? `<h3 class="sheetHead3">${t("ملاحظة الفريق", "Team note")}</h3><p class="note">${esc(q.note)}</p>` : ""}
+    <div class="actionStack">
+      ${q.phone ? `<a class="secondary" href="tel:${esc(telLink(q.phone))}">${icon(Phone, 18)} ${t("اتصال", "Call")}</a><a class="secondary" href="${esc(wa)}" target="_blank" rel="noopener">${t("واتساب", "WhatsApp")}</a>` : ""}
       ${q.email ? `<a class="secondary" href="mailto:${esc(q.email)}?subject=${subject}">${icon(Mail, 18)} ${t("مراسلة بالبريد", "Email")}</a>` : ""}
-      ${q.done ? "" : `<button class="primary" data-act="resolve" data-id="${q.id}" data-close>${t("تم التواصل", "Mark resolved")}</button>`}
-    </div>`;
+      ${q.sector === "blood" && q.status !== "done" ? `<a class="secondary" href="/#new">${icon(Droplet, 18)} ${t("تحويله لطلب دم كامل", "Turn into a full blood request")}</a>` : ""}
+    </div>
+    <h3 class="sheetHead3">${t("تحديث الحالة", "Update status")}</h3>
+    ${inlineForm("inquiryStatus", select("status", t("الحالة", "Status"), Object.fromEntries(Object.entries(statusName).map(([k, [l]]) => [k, l])), q.status) + area("note", t("ملاحظة (اختياري)", "Note (optional)"), 'maxlength="1000" rows="2"'), t("حفظ", "Save"), { id: q.id, reopen: "inquiry:" + q.id, tone: "primary" })}`;
 }
 function userSheet(id) {
   const u = state.data.users.find((x) => x.id === id);
@@ -551,6 +567,21 @@ const passField = (label) => field("password", label, 'type="text" dir="ltr" min
 const bankChoices = () => [["", t("— لا يوجد —", "— None —")], ...state.data.banks.filter((b) => b.active).map((b) => [b.id, b.name])];
 const bankHint = `<p class="hint">${t("المركز مطلوب فقط لدور «موظف مركز».", "A center is only needed for the Center staff role.")}</p>`;
 const forms = {
+  record: (_id, el) => {
+    const chosen = el?.dataset.sector || "";
+    const options = [["", t("اختر القطاع", "Choose a sector")], ...sectors.map((x) => [x.key, x.name]), ["general", t("استفسار عام", "General inquiry")]];
+    const topics = sectors.flatMap((x) => (x.items || []).map((i) => tr(i.label)));
+    return sheetForm("record", t("تسجيل طلب يدوي", "Record a request"),
+      `<p class="hint">${t("لأي طلب وصل بالتليفون أو واتساب أو زيارة، علشان يتسجل ويتابَع زي طلبات الموقع.", "For any request that came by phone, WhatsApp or a visit, so it is recorded and followed like site requests.")}</p>` +
+      select("source", t("وصل عن طريق", "Came by"), [["phone", sourceName.phone], ["whatsapp", sourceName.whatsapp], ["visit", sourceName.visit], ["email", sourceName.email]], "phone") +
+      select("sector", t("القطاع", "Sector"), options, chosen) +
+      field("service", t("الخدمة المطلوبة (اختياري)", "Service (optional)"), 'maxlength="90" list="recordTopics"') + `<datalist id="recordTopics">${topics.map((x) => `<option value="${esc(x)}"></option>`).join("")}</datalist>` +
+      field("name", t("اسم العميل", "Client name"), 'required maxlength="90" autocomplete="off"') +
+      field("phone", t("رقم الهاتف", "Phone"), 'required type="tel" dir="ltr" inputmode="tel" maxlength="32" autocomplete="off"') +
+      area("message", t("تفاصيل الطلب", "Request details"), 'maxlength="1000" rows="4"') +
+      `<p class="hint">${t("طلب الدم؟ سجّله هنا للمتابعة، أو افتح", "A blood request? Record it here, or open")} <a href="/#new">${t("نموذج طلب الدم الكامل", "the full blood form")}</a> ${t("علشان يمشي على المنسق والمراكز.", "so it goes through coordinators and centers.")}</p>`,
+      t("تسجيل الطلب", "Record request"));
+  },
   newUser: () =>
     sheetForm("user", t("مستخدم جديد", "New person"),
       field("name", t("الاسم", "Name"), "required maxlength=128") + field("email", t("البريد الإلكتروني", "Email"), 'type="email" dir="ltr" required maxlength=128') +
@@ -613,6 +644,7 @@ const teamNav = {
   coordinator: [
     ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
     ["requests", Droplet, t("طلبات الدم", "Blood requests"), () => state.data.orders.filter((o) => !o.bank && o.status === "waiting").length],
+    ["inbox", Inbox, t("الوارد", "Inbox"), () => inquiries().filter((q) => !q.done).length],
     ["centers", Hospital, t("المراكز", "Centers")],
     ["settings", Settings, t("الإعدادات", "Settings")],
   ],
@@ -647,7 +679,7 @@ function teamShell(r) {
   const tabbar = `<nav class="tabbar" aria-label="${t("التنقل", "Navigation")}">${items
     .map(([k, I, l, b]) => `<a href="#${k}" ${r === k ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
     .join("")}</nav>`;
-  const page = r === "requests" ? requestsPage() : r === "centers" ? centersPage() : r === "finance" ? blood.financePage() : r === "settings" ? settingsPage() : opsOverview();
+  const page = r === "requests" ? requestsPage() : r === "inbox" ? inboxPage() : r === "centers" ? centersPage() : r === "finance" ? blood.financePage() : r === "settings" ? settingsPage() : opsOverview();
   return `${side}<div class="stage"><header class="bar"><strong class="barTitle">${esc(titles[r] || "")}</strong>
     <button class="iconButton" data-refresh aria-label="${t("تحديث البيانات", "Refresh data")}" title="${t("تحديث", "Refresh")}">${icon(RefreshCw, 18)}</button></header>
     <main class="page" id="page">${page}</main></div>${tabbar}`;
@@ -842,6 +874,8 @@ async function refresh(quiet = true) {
   }
 }
 const done = {
+  record: t("تم تسجيل الطلب", "Request recorded"),
+  inquiryStatus: t("تم تحديث الحالة", "Status updated"),
   resolve: t("تم تعليم الطلب كمكتمل", "Marked as resolved"),
   toggleTestimonial: t("تم تحديث ظهور التجربة", "Story visibility updated"),
   deleteTestimonial: t("تم حذف التجربة", "Story deleted"),

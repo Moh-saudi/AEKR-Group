@@ -718,9 +718,64 @@ footer {
 .channels button.waLink {
   cursor: not-allowed;
 }
-.channels .internal {
-  padding: 10px 0;
+.channels .callback {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
   border-top: 1px solid #dae6ef;
+}
+.channels .callback p {
+  margin: 0;
+  color: #486178;
+}
+.channels .callback label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 15px;
+}
+.channels .callback input,
+.channels .callback textarea {
+  font: inherit;
+  font-size: 16px;
+  padding: 10px 12px;
+  border: 1px solid #c9d8e4;
+  border-radius: 12px;
+  background: #fff;
+  color: #102945;
+}
+.channels .callback .send {
+  background: #102945;
+  color: #fff;
+  border: 0;
+  border-radius: 14px;
+  min-height: 48px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.channels .callback .send:disabled {
+  opacity: 0.6;
+}
+.channels .callback textarea {
+  min-height: 0;
+  resize: vertical;
+}
+.channels .callback.sent label,
+.channels .callback.sent .send,
+.channels .callback.sent > p:first-child {
+  display: none;
+}
+.channels .callback.sent .formNote {
+  background: #e4f8ed;
+  color: #07563e;
+  padding: 14px;
+  border-radius: 14px;
+}
+.channels .formNote:not(:empty) {
+  color: #102945;
+  font-weight: 600;
 }
 .channels small {
   color: #486178;

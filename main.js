@@ -13,7 +13,7 @@ import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
 import { enterStep } from "./app.js";
 import { userDirectory, applyUserFilter, bindUserDirectory } from "./users.js";
 localStorage.removeItem("aekrDemo");
-bindContact(() => api("whatsapp"));
+bindContact(() => api("whatsapp"), (d) => api("inquire", d));
 document.addEventListener("change", logoPreview);
 document.addEventListener("change", photoPreview);
 const main = document.querySelector("main"),
@@ -547,6 +547,7 @@ function newOrder() {
 <ol>${steps.map((s, i) => `<li ${i === 0 ? 'aria-current="step"' : ""}>${i + 1} · ${s}</li>`).join("")}</ol>
 <div class="stepMeter" style="--done:${1 / steps.length}"><p aria-live="polite">${english ? "Step" : "الخطوة"} <b>1</b> ${english ? "of" : "من"} ${steps.length} · <span>${steps[0]}</span></p><i></i></div>
 <form data-act="request" novalidate>${hiddenField("key", refKey())}${hiddenField("configVersion", c.version)}
+${is("admin", "coordinator") ? `<div class="staffSource">${options("source", t("مصدر الطلب (يظهر لفريق العمل فقط)", "Request source (team only)"), { phone: t("مكالمة هاتفية", "Phone call"), whatsapp: t("واتساب", "WhatsApp"), visit: t("زيارة", "Visit"), email: t("بريد إلكتروني", "Email"), web: t("الموقع", "Website") }).replace('value="phone"', 'value="phone" selected')}</div>` : ""}
 <div class="intakeStep">${productFields()}
 <div class="duo">${options("abo", coreName("abo"), { A: "A", B: "B", AB: "AB", O: "O", "?": t("غير معلوم", "Unknown") })}${options("rh", coreName("rh"), { "+": t("موجب +", "Positive +"), "-": t("سالب −", "Negative −"), "?": t("غير معلوم", "Unknown") })}</div>
 ${list("unit", esc(coreName("unit")), mapped(c.units))}
