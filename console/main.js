@@ -180,13 +180,14 @@ async function api(path, body) {
 
 const state = { me: null, data: null, stories: [], partners: [], ui: {} };
 async function load() {
-  const [data, stories, partners] = await Promise.all([
-    api("data"),
-    api("testimonials/all"),
-    api("partners"),
-  ]);
+  const data = await api("data");
+  // Stories and partners are admin content; other roles never load them.
+  const [stories, partners] =
+    data.me.role === "admin" ? await Promise.all([api("testimonials/all"), api("partners")]) : [[], []];
   Object.assign(state, { me: data.me, data, stories, partners });
 }
+const team = ["admin", "coordinator", "bank", "finance"];
+const isAdmin = () => state.me?.role === "admin";
 
 /* ---------- derived ---------- */
 const inquiries = () =>
@@ -444,12 +445,48 @@ function contentPage() {
   );
 }
 
+/* ---------- team pages (coordinators, center staff, finance) ---------- */
+function opsOverview() {
+  const d = state.data,
+    me = state.me,
+    staff = me.role === "bank",
+    center = staff ? d.banks.find((b) => b.id === me.bank) : null;
+  const live = d.orders.filter((o) => !["done", "cancelled"].includes(o.status));
+  const stage = (o) => o.case?.stage;
+  const tiles = (
+    staff
+      ? [
+          [Activity, t("تحتاج مراجعتكم", "Needs your review"), live.filter((o) => o.status === "waiting" && stage(o) === "technical").length, "bad"],
+          [Droplet, t("بانتظار قراركم", "Awaiting your decision"), live.filter((o) => o.status === "waiting" && (!o.case || stage(o) === "verified")).length, "warn"],
+          [Clock, t("مقبولة قيد التنسيق", "Accepted, in progress"), live.filter((o) => o.status === "accepted").length, ""],
+          [Receipt, t("مكتملة", "Completed"), d.orders.filter((o) => o.status === "done").length, ""],
+        ]
+      : [
+          [Droplet, t("بانتظار تعيين مركز", "Needs a center"), live.filter((o) => !o.bank && o.status === "waiting").length, "bad"],
+          [Activity, t("بانتظار رد المركز", "Awaiting a center"), live.filter((o) => o.bank && o.status === "waiting").length, "warn"],
+          [Clock, t("مقبولة بانتظار الإتمام", "Accepted, to complete"), live.filter((o) => o.status === "accepted").length, ""],
+          [Receipt, t("مكتملة", "Completed"), d.orders.filter((o) => o.status === "done").length, ""],
+        ]
+  )
+    .map(([Ic, label, n, tone]) => `<a class="tile ${n ? tone : ""}" href="#requests"><span class="tileIcon">${icon(Ic, 20)}</span><strong>${num(n)}</strong><span>${label}</span></a>`)
+    .join("");
+  const queue = [...live].sort((a, b) => (a.case?.priority?.rank ?? 100) - (b.case?.priority?.rank ?? 100) || a.id - b.id).slice(0, 8);
+  return (
+    largeTitle(greeting(), center ? `${esc(center.name)} · ${esc(center.city || "")}` : t("تنسيق طلبات الدم", "Blood request coordination")) +
+    `<div class="tiles">${tiles}</div>` +
+    section(t("يحتاج متابعة الآن", "Needs attention now"), list(queue.map(orderRow), empty(Droplet, t("لا توجد طلبات مفتوحة", "No open requests"), t("ستظهر الطلبات الجديدة هنا فور وصولها.", "New requests appear here as soon as they arrive."))), `<a class="pillButton" href="#requests">${t("كل الطلبات", "All requests")}</a>`)
+  );
+}
+const requestsPage = () =>
+  largeTitle(state.me.role === "bank" ? t("طلبات مركزك", "Your center's requests") : t("طلبات الدم", "Blood requests"), t("مرتبة حسب الاستعجال", "Sorted by urgency")) + blood.ordersTab();
+const centersPage = () => largeTitle(t("المراكز", "Centers"), t("المراكز المتاحة لتحويل الطلبات", "Centers available for routing")) + blood.centersTab();
+
 function settingsPage() {
   const me = state.me;
   const wa = state.data.whatsapp || "";
   return (
     largeTitle(t("الإعدادات", "Settings")) +
-    section(
+    (isAdmin() ? section(
       t("الإدارة", "Manage"),
       `<div class="list"><a class="row" href="#content">${chip({ icon: MessageSquareQuote, tint: "#5e5ce6" })}<span class="rowMain"><strong>${t("المحتوى", "Content")}</strong><small>${t("تجارب العملاء والشركاء", "Client stories and partners")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a>
       <a class="row" href="#finance">${chip({ icon: Wallet, tint: "#2fb15d" })}<span class="rowMain"><strong>${t("الحسابات", "Finance")}</strong><small>${t("الدفعات والكشوف", "Payments and statements")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a></div>`,
@@ -459,7 +496,7 @@ function settingsPage() {
       `<form class="list form" data-form="setWhatsApp"><label class="row static field"><span class="rowMain"><strong>${t("رقم واتساب الموقع", "Site WhatsApp number")}</strong><small>${t("يظهر في كل أزرار «تواصل مع الإدارة»", "Used by every “Contact management” button")}</small></span>
       <input name="number" dir="ltr" inputmode="tel" value="${esc(wa ? "+" + wa : "")}" required></label>
       <div class="formFoot"><button class="primary">${t("حفظ", "Save")}</button></div></form>`,
-    ) +
+    ) : "") +
     section(
       t("الحساب", "Account"),
       `<div class="list"><div class="row static"><span class="avatar">${initials(me.name, me.email)}</span><span class="rowMain"><strong>${esc(me.name || "")}</strong><small dir="ltr">${esc(me.email)}</small></span>${pill(roles[me.role], "info")}</div>
@@ -571,15 +608,53 @@ const admin = () => [
   ["finance", Wallet, t("الحسابات", "Finance")],
   ["settings", Settings, t("الإعدادات", "Settings")],
 ];
+// What each role sees. Admins get everything; the team gets their own work only.
+const teamNav = {
+  coordinator: [
+    ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
+    ["requests", Droplet, t("طلبات الدم", "Blood requests"), () => state.data.orders.filter((o) => !o.bank && o.status === "waiting").length],
+    ["centers", Hospital, t("المراكز", "Centers")],
+    ["settings", Settings, t("الإعدادات", "Settings")],
+  ],
+  bank: [
+    ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
+    ["requests", Droplet, t("طلبات المركز", "Center requests"), () => state.data.orders.filter((o) => o.status === "waiting").length],
+    ["settings", Settings, t("الإعدادات", "Settings")],
+  ],
+  finance: [
+    ["finance", Wallet, t("الحسابات", "Finance"), () => state.data.payments.filter((p) => p.status === "pending").length],
+    ["requests", Droplet, t("الطلبات", "Requests")],
+    ["settings", Settings, t("الإعدادات", "Settings")],
+  ],
+};
+const home = () => (state.me?.role === "finance" ? "finance" : "overview");
+const allowed = (r) => isAdmin() || teamNav[state.me.role].some(([k]) => k === r);
 const route = () => {
-  const h = location.hash.slice(1) || "overview";
+  const h = location.hash.slice(1) || home();
   return h.startsWith("sector/") ? ["sector", h.slice(7)] : [h, null];
 };
 function navLink([key, I, label, badge], current) {
   return `<a href="#${key}" class="navItem" ${current ? 'aria-current="page"' : ""}>${icon(I, 19)}<span>${label}</span>${badge ? `<span class="badge">${num(badge)}</span>` : ""}</a>`;
 }
+function teamShell(r) {
+  const items = teamNav[state.me.role].map(([k, I, l, b]) => [k, I, l, b?.()]);
+  const titles = Object.fromEntries(items.map(([k, , l]) => [k, l]));
+  const side = `<aside class="sidebar" aria-label="${t("التنقل", "Navigation")}">
+    <a class="brand" href="#${home()}"><img src="/logo.webp" alt="AEKR Group" width="74" height="48"><span>${t("لوحة التحكم", "Console")}</span></a>
+    <nav>${items.map((n) => navLink(n, r === n[0])).join("")}</nav>
+    <div class="sideFoot"><span class="avatar small">${initials(state.me.name, state.me.email)}</span><span class="who"><strong>${esc(state.me.name || "")}</strong><small>${roles[state.me.role]}</small></span>
+      <button class="iconButton" data-logout aria-label="${t("تسجيل الخروج", "Sign out")}" title="${t("تسجيل الخروج", "Sign out")}">${icon(LogOut, 18)}</button></div></aside>`;
+  const tabbar = `<nav class="tabbar" aria-label="${t("التنقل", "Navigation")}">${items
+    .map(([k, I, l, b]) => `<a href="#${k}" ${r === k ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
+    .join("")}</nav>`;
+  const page = r === "requests" ? requestsPage() : r === "centers" ? centersPage() : r === "finance" ? blood.financePage() : r === "settings" ? settingsPage() : opsOverview();
+  return `${side}<div class="stage"><header class="bar"><strong class="barTitle">${esc(titles[r] || "")}</strong>
+    <button class="iconButton" data-refresh aria-label="${t("تحديث البيانات", "Refresh data")}" title="${t("تحديث", "Refresh")}">${icon(RefreshCw, 18)}</button></header>
+    <main class="page" id="page">${page}</main></div>${tabbar}`;
+}
 function shell() {
   const [r, key] = route();
+  if (!isAdmin()) return teamShell(allowed(r) ? r : home());
   const side = `<aside class="sidebar" aria-label="${t("التنقل", "Navigation")}">
     <a class="brand" href="#overview"><img src="/logo.webp" alt="AEKR Group" width="74" height="48"><span>${t("لوحة التحكم", "Console")}</span></a>
     <nav>${nav().map((n) => navLink(n, r === n[0])).join("")}
@@ -616,7 +691,7 @@ function shell() {
 let observer;
 function render() {
   if (!state.me) return signIn();
-  if (state.me.role !== "admin") return notAdmin();
+  if (!team.includes(state.me.role)) return notAdmin();
   root.className = "app";
   root.innerHTML = shell();
   // Large title collapses into the material bar once it scrolls under it.
@@ -633,7 +708,7 @@ function signIn(error = "") {
   root.className = "auth";
   root.innerHTML = `<form class="authCard" data-signin>
     <img src="/logo.webp" alt="AEKR Group" width="140" height="91">
-    <h1>${t("لوحة التحكم", "Control console")}</h1><p>${t("سجّل الدخول بحساب مدير للمتابعة.", "Sign in with an admin account to continue.")}</p>
+    <h1>${t("لوحة التحكم", "Control console")}</h1><p>${t("سجّل الدخول بحساب فريق العمل للمتابعة.", "Sign in with your team account to continue.")}</p>
     <label><span>${t("البريد الإلكتروني", "Email")}</span><input name="email" type="email" dir="ltr" autocomplete="username" required></label>
     <label><span>${t("كلمة المرور", "Password")}</span><input name="password" type="password" dir="ltr" autocomplete="current-password" required></label>
     <p class="error" role="alert">${esc(error)}</p>
@@ -643,8 +718,8 @@ function signIn(error = "") {
 }
 function notAdmin() {
   root.className = "auth";
-  root.innerHTML = `<div class="authCard"><img src="/logo.webp" alt="AEKR Group" width="140" height="91"><h1>${t("للمديرين فقط", "Admins only")}</h1>
-    <p>${t("هذا الحساب لا يملك صلاحية لوحة التحكم.", "This account can't open the console.")}</p>
+  root.innerHTML = `<div class="authCard"><img src="/logo.webp" alt="AEKR Group" width="140" height="91"><h1>${t("لفريق العمل فقط", "Team only")}</h1>
+    <p>${t("لوحة التحكم لفريق الشركة والمراكز. يمكنك متابعة طلباتك من حسابك في الموقع.", "The console is for the company and center teams. Follow your requests from your account on the website.")}</p>
     <a class="primary" href="/#account">${t("الذهاب إلى حسابي", "Go to my account")}</a><button class="textButton" data-logout>${t("تسجيل الخروج", "Sign out")}</button></div>`;
 }
 

@@ -5,6 +5,8 @@ import { esc, field, select, hidden, sheetForm, inlineForm } from "./forms.js";
 
 export function bloodTools(c) {
   const { state, t, en, num, when, icon, pill, list, empty, I } = c;
+  // Mirror the server's permissions so nobody sees a button that would be refused.
+  const is = (...roles) => roles.includes(state.me?.role);
   const bi = (pair) => pair?.[en ? 1 : 0] || "";
   const name = (r) => (r ? (en ? r.en : r.ar) : "");
   const money = (cents) =>
@@ -39,7 +41,7 @@ export function bloodTools(c) {
     const f = state.ui.orders || "open";
     const all = [...state.data.orders].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
     const rows = all.filter((o) => (f === "all" ? true : f === "open" ? !["done", "cancelled"].includes(o.status) : ["done", "cancelled"].includes(o.status)));
-    const waiting = all.filter(unassigned).length;
+    const waiting = is("admin", "coordinator") ? all.filter(unassigned).length : 0;
     return (
       c.segmented("orders", [["open", t("قيد العمل", "In progress")], ["closed", t("منتهية", "Finished")], ["all", t("الكل", "All")]], f) +
       (waiting ? `<p class="callout bad">${icon(I.Droplet, 18)} ${t("طلبات بانتظار تعيين مركز:", "Requests waiting for a center:")} <b>${num(waiting)}</b></p>` : "") +
@@ -70,6 +72,11 @@ export function bloodTools(c) {
         <div class="sheetActions"><a class="secondary" dir="ltr" href="tel:+${esc(o.phone)}">${icon(I.Phone, 17)} +${esc(o.phone)}</a>
         ${o.consent ? `<a class="secondary" target="_blank" rel="noreferrer" href="https://wa.me/${esc(o.phone)}?text=${encodeURIComponent(msg)}">WhatsApp ↗</a>` : ""}</div>`;
     }
+    if (x?.sampleInfo?.length) {
+      const yes = { yes: t("نعم", "Yes"), no: t("لا", "No"), unknown: t("غير معلوم", "Unknown") };
+      html += `<h3 class="sheetHead3">${t("العينة", "Sample")}</h3><dl class="facts">${x.sampleInfo.map((r) => fact(name(r), yes[r.value] || r.value)).join("")}
+        <div><dt>${t("التحقق", "Verification")}</dt><dd>${bi(checks[x.verification])}</dd></div></dl>`;
+    }
     if (x?.fields) {
       const yes = { yes: t("نعم", "Yes"), no: t("لا", "No"), unknown: t("غير معلوم", "Unknown") };
       const show = (r) =>
@@ -77,7 +84,7 @@ export function bloodTools(c) {
       html += `<h3 class="sheetHead3">${t("بيانات الطلب", "Request details")}</h3><dl class="facts">${x.fields.map((r) => fact(name(r), show(r))).join("")}
         <div><dt>${t("التحقق", "Verification")}</dt><dd>${bi(checks[x.verification])}</dd></div></dl>`;
     }
-    if (x) {
+    if (x && is("admin", "coordinator")) {
       html += `<h3 class="sheetHead3">${t("المستندات", "Documents")}</h3>` +
         (x.files?.length ? `<div class="fileList">${x.files.map((f) => `<button class="secondary" data-download="${f.id}">${icon(I.FileDown, 17)} ${esc(name(f.label))}</button>`).join("")}</div>` : `<p class="note">${t("لا توجد مرفقات.", "No attachments.")}</p>`);
       if (x.docs?.length && x.stage !== "closed")
@@ -86,22 +93,24 @@ export function bloodTools(c) {
     // Actions, following the same rules as the server.
     const acts = [];
     const others = state.data.banks.filter((b) => b.active && b.id !== o.bank);
-    if (o.bank && o.status === "waiting" && (!x || x.stage === "verified"))
+    const ops = is("admin", "coordinator"),
+      center = is("admin", "bank");
+    if (center && o.bank && o.status === "waiting" && (!x || x.stage === "verified"))
       acts.push(inlineForm("accept", "", t("تأكيد قبول المركز", "Confirm center accepted"), { id: o.id, version: v, reopen, tone: "primary" }));
-    if (o.bank && o.status === "waiting") acts.push(inlineForm("decline", "", t("تعذّر التوفير", "Mark unavailable"), { id: o.id, version: v, reopen }));
-    if (o.status === "accepted") acts.push(inlineForm("finish", "", t("إتمام التنسيق", "Complete coordination"), { id: o.id, version: v, reopen, tone: "primary", confirm: t("تأكيد إتمام التنسيق؟", "Confirm coordination is complete?") }));
-    if (["waiting", "declined"].includes(o.status) && others.length && (!x || ["reviewed", "technical", "verified", "declined"].includes(x.stage)))
+    if (center && o.bank && o.status === "waiting") acts.push(inlineForm("decline", "", t("تعذّر التوفير", "Mark unavailable"), { id: o.id, version: v, reopen }));
+    if (o.status === "accepted" && (ops || (is("bank") && !x))) acts.push(inlineForm("finish", "", t("إتمام التنسيق", "Complete coordination"), { id: o.id, version: v, reopen, tone: "primary", confirm: t("تأكيد إتمام التنسيق؟", "Confirm coordination is complete?") }));
+    if (ops && ["waiting", "declined"].includes(o.status) && others.length && (!x || ["reviewed", "technical", "verified", "declined"].includes(x.stage)))
       acts.push(inlineForm("route", select("bank", o.bank ? t("مركز بديل", "Alternative center") : t("تحويل إلى مركز", "Route to center"), [["", t("اختر المركز", "Choose a center")], ...others.map((b) => [b.id, `${b.name} · ${b.city || ""}`])]), t("تحويل", "Route"), { id: o.id, version: v, reopen, tone: "primary" }));
     if (x && x.stage !== "closed") {
-      if (["received", "missing", "declined", "reviewed"].includes(x.stage)) {
+      if (ops && ["received", "missing", "declined", "reviewed"].includes(x.stage)) {
         if (x.stage !== "reviewed") acts.push(inlineForm("case", hidden("kind", "reviewed"), t("اعتماد مراجعة المنسق", "Confirm coordinator review"), { id: o.id, version: v, reopen, tone: "primary" }));
         acts.push(inlineForm("case", hidden("kind", "missing") + field("note", t("البيانات الناقصة", "Missing details"), "required maxlength=128"), t("طلب استكمال", "Ask for missing details"), { id: o.id, version: v, reopen }));
       }
-      if (o.bank && ["technical", "verified"].includes(x.stage))
+      if (center && o.bank && o.status === "waiting" && ["technical", "verified"].includes(x.stage))
         acts.push(inlineForm("case", hidden("kind", "verified") + select("verification", t("قرار المركز بشأن التحقق", "Center verification decision"), Object.fromEntries(Object.entries(checks).map(([k, p]) => [k, bi(p)])), x.verification), t("تسجيل المراجعة", "Record review"), { id: o.id, version: v, reopen }));
-      acts.push(inlineForm("case", hidden("kind", "note") + field("note", t("ملاحظة تواصل", "Contact note"), "required maxlength=128"), t("تسجيل", "Record"), { id: o.id, version: v, reopen }));
+      if (ops) acts.push(inlineForm("case", hidden("kind", "note") + field("note", t("ملاحظة تواصل", "Contact note"), "required maxlength=128"), t("تسجيل", "Record"), { id: o.id, version: v, reopen }));
     }
-    if (["waiting", "declined"].includes(o.status))
+    if (is("admin") && ["waiting", "declined"].includes(o.status))
       acts.push(inlineForm("cancel", "", t("إلغاء الطلب", "Cancel request"), { id: o.id, version: v, tone: "destructiveButton", confirm: t("إلغاء هذا الطلب؟", "Cancel this request?") }));
     if (acts.length) html += `<h3 class="sheetHead3">${t("الإجراءات", "Actions")}</h3><div class="actionStack">${acts.join("")}</div>`;
     if (x?.history?.length)
@@ -114,12 +123,12 @@ export function bloodTools(c) {
   /* ---------- centers ---------- */
   function centersTab() {
     return (
-      `<div class="tabTools"><button class="pillButton" data-sheet="center">${icon(I.Plus, 16)} ${t("إضافة مركز", "Add center")}</button></div>` +
+      (is("admin") ? `<div class="tabTools"><button class="pillButton" data-sheet="center">${icon(I.Plus, 16)} ${t("إضافة مركز", "Add center")}</button></div>` : "") +
       list(
         state.data.banks.map(
-          (b) => `<button class="row" data-sheet="center" data-id="${b.id}"><span class="avatar soft">${icon(I.Hospital, 18)}</span>
+          (b) => `<${is("admin") ? "button" : "div"} class="row${is("admin") ? "" : " static"}" data-sheet="center" data-id="${b.id}"><span class="avatar soft">${icon(I.Hospital, 18)}</span>
             <span class="rowMain"><strong>${esc(b.name)}</strong><small>${esc(b.city || "")}${b.direction ? ` · ${direction[b.direction]} · ${money(b.fee)} ${t("ج.م", "EGP")}` : ""}</small></span>
-            ${b.active ? pill(t("نشط", "Active"), "good") : pill(t("موقوف", "Paused"), "mute")}<span class="disclosure">${icon(c.forward, 18)}</span></button>`,
+            ${b.active ? pill(t("نشط", "Active"), "good") : pill(t("موقوف", "Paused"), "mute")}${is("admin") ? `<span class="disclosure">${icon(c.forward, 18)}</span></button>` : "</div>"}`,
         ),
         empty(I.Hospital, t("لا توجد مراكز مسجلة", "No centers yet"), t("أضف مركزًا واتفاقه المالي لتبدأ تحويل الطلبات.", "Add a center and its fee agreement to start routing requests.")),
       )
