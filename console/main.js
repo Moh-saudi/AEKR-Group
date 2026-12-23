@@ -36,7 +36,21 @@ import {
   Activity,
   Handshake,
   KeyRound,
+  Phone,
+  FileDown,
+  Plus,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Clock,
+  Receipt,
+  Printer,
+  UserPlus,
+  WandSparkles,
+  Pencil,
+  Wallet,
 } from "lucide";
+import { field, area, select, sheetForm, password, preparePhoto, prepareLogo, encodeFile } from "./forms.js";
+import { bloodTools } from "./blood.js";
 import "./style.css";
 
 /* ---------- language ---------- */
@@ -104,13 +118,6 @@ const roles = {
   bank: t("موظف مركز", "Center staff"),
   finance: t("محاسب", "Finance"),
   admin: t("مدير", "Admin"),
-};
-const orderStatus = {
-  waiting: [t("بانتظار رد المركز", "Awaiting center"), "warn"],
-  accepted: [t("وافق المركز", "Accepted"), "info"],
-  declined: [t("تعذّر التوفير", "Unavailable"), "bad"],
-  done: [t("اكتمل التنسيق", "Completed"), "good"],
-  cancelled: [t("ملغي", "Cancelled"), "mute"],
 };
 const auditText = {
   register: t("حساب جديد", "New account"),
@@ -238,14 +245,6 @@ function inquiryRow(q) {
     ${q.done ? pill(t("تم التواصل", "Resolved"), "good") : pill(t("جديد", "New"), "warn")}
     <span class="disclosure">${icon(forward, 18)}</span></button>`;
 }
-function orderRow(o) {
-  const [label, tone] = orderStatus[o.status] || [esc(o.status), "mute"];
-  return `<button class="row" data-open="order" data-id="${o.id}">
-    <span class="avatar blood">${esc(o.blood || "—")}</span>
-    <span class="rowMain"><strong>${t("طلب", "Request")} #${num(o.id)} · ${esc(o.hospital || "—")}</strong>
-      <small>${esc((en ? o.en : o.ar) || "")}${o.units ? ` · ${num(o.units)} ${t("وحدة", "units")}` : ""} · ${when(o.created)}</small></span>
-    ${pill(label, tone)}<span class="disclosure">${icon(forward, 18)}</span></button>`;
-}
 function storyRow(s) {
   return `<div class="row static">
     <img class="photo" src="${esc(s.image)}" alt="" loading="lazy" width="44" height="44">
@@ -257,6 +256,9 @@ function storyRow(s) {
     <button class="iconButton danger" data-act="deleteTestimonial" data-id="${s.id}" data-confirm="${t("حذف هذه التجربة نهائيًا؟", "Delete this story permanently?")}" aria-label="${t("حذف", "Delete")}">${icon(Trash2, 18)}</button></div>`;
 }
 const list = (rows, fallback) => (rows.length ? `<div class="list">${rows.join("")}</div>` : fallback);
+const I = { Droplet, Hospital, Plus, Settings, Phone, FileDown, ArrowDownLeft, ArrowUpRight, Clock, Receipt, Printer };
+const blood = bloodTools({ state, t, tr, en, num, when, icon, pill, list, empty, I, forward, segmented, section, largeTitle });
+const orderRow = (o) => blood.orderRow(o);
 
 /* ---------- pages ---------- */
 function greeting() {
@@ -334,15 +336,17 @@ function sectorPage(key) {
   const s = sector(key);
   if (!s) return overview();
   const st = sectorStats(key);
-  const blood = key === "blood";
+  const isBlood = key === "blood";
   const tabs = [
-    ...(blood ? [["orders", t("طلبات الدم", "Blood requests")], ["centers", t("المراكز", "Centers")]] : [["requests", t("طلبات التواصل", "Inquiries")]]),
+    ...(isBlood
+      ? [["orders", t("طلبات الدم", "Requests")], ["centers", t("المراكز", "Centers")], ["products", t("المكونات", "Components")], ["requestSettings", t("إعدادات الطلب", "Request form")]]
+      : [["requests", t("طلبات التواصل", "Inquiries")]]),
     ["services", t("الخدمات", "Services")],
     ["stories", t("تجارب العملاء", "Stories")],
   ];
   const tab = tabs.some(([k]) => k === state.ui[key]) ? state.ui[key] : tabs[0][0];
   const stats = (
-    blood
+    isBlood
       ? [[t("بانتظار مركز", "Waiting"), st.waiting], [t("كل الطلبات", "All requests"), st.orders], [t("مراكز نشطة", "Active centers"), state.data.banks.filter((b) => b.active).length], [t("تجارب منشورة", "Live stories"), st.stories]]
       : [[t("طلبات مفتوحة", "Open"), st.open], [t("تم التواصل", "Resolved"), st.done], [t("الخدمات", "Services"), s.items.length], [t("تجارب منشورة", "Live stories"), st.stories]]
   )
@@ -355,18 +359,11 @@ function sectorPage(key) {
       [...qs.filter((q) => !q.done), ...qs.filter((q) => q.done)].map(inquiryRow),
       empty(Inbox, t("لا توجد طلبات تواصل لهذا القطاع بعد", "No inquiries for this sector yet"), t("تظهر هنا طلبات الزوار عند الضغط على «تواصل مع الإدارة» في صفحة القطاع.", "Visitors' requests appear here when they tap “Contact management” on the sector page.")),
     );
-  } else if (tab === "orders") {
-    body = list(state.data.orders.map(orderRow), empty(Droplet, t("لا توجد طلبات دم بعد", "No blood requests yet"))) +
-      `<a class="linkRow" href="/#banks">${t("فتح نظام تنسيق الدم لتحويل الطلبات", "Open the coordination system to route requests")} ${icon(ExternalLink, 16)}</a>`;
-  } else if (tab === "centers") {
-    body = list(
-      state.data.banks.map(
-        (b) => `<div class="row static"><span class="avatar soft">${icon(Hospital, 18)}</span><span class="rowMain"><strong>${esc(b.name)}</strong><small>${esc(b.city || "")}${b.contact ? " · " + esc(b.contact) : ""}</small></span>${b.active ? pill(t("نشط", "Active"), "good") : pill(t("موقوف", "Paused"), "mute")}
-          <button class="textButton" data-act="toggleBank" data-id="${b.id}">${b.active ? t("إيقاف", "Pause") : t("تفعيل", "Activate")}</button></div>`,
-      ),
-      empty(Hospital, t("لا توجد مراكز مسجلة", "No centers yet")),
-    );
-  } else if (tab === "services") {
+  } else if (tab === "orders") body = blood.ordersTab();
+  else if (tab === "centers") body = blood.centersTab();
+  else if (tab === "products") body = blood.productsTab();
+  else if (tab === "requestSettings") body = blood.settingsTab();
+  else if (tab === "services") {
     body = `<div class="serviceGrid">${s.items
       .map(
         (i) => `<a class="service" href="/#${key}" target="_blank" rel="noopener"><img src="/platforms/service-${i.id}.webp" alt="" loading="lazy"><span><strong>${esc(tr(i.label))}</strong>${i.detail ? `<small>${esc(tr(i.detail))}</small>` : ""}</span></a>`,
@@ -374,8 +371,8 @@ function sectorPage(key) {
       .join("")}</div>`;
   } else {
     const rows = state.stories.filter((x) => x.sector === key).map(storyRow);
-    body = list(rows, empty(MessageSquareQuote, t("لا توجد تجارب لهذا القطاع", "No stories for this sector"))) +
-      `<a class="linkRow" href="/#testimonials">${t("إضافة تجربة جديدة بصورة", "Add a new story with a photo")} ${icon(ExternalLink, 16)}</a>`;
+    body = `<div class="tabTools"><button class="pillButton" data-sheet="story" data-sector="${key}">${icon(Plus, 16)} ${t("إضافة تجربة", "Add story")}</button></div>` +
+      list(rows, empty(MessageSquareQuote, t("لا توجد تجارب لهذا القطاع", "No stories for this sector")));
   }
   return `<a class="back" href="#sectors">${icon(rtl ? ChevronRight : ChevronLeft, 18)}${t("القطاعات", "Sectors")}</a>
     <header class="hero" style="--tint:${s.tint}"><img src="/platforms/${key}.webp" alt=""><div class="heroText">${chip(s, 22)}<h1 class="largeTitle">${esc(s.name)}</h1><p>${esc(s.lead)}</p>
@@ -423,7 +420,7 @@ function usersPage() {
     .map(([l, n]) => `<div><strong>${num(n)}</strong><span>${l}</span></div>`)
     .join("");
   return (
-    largeTitle(t("المستخدمون", "People"), t("الحسابات والصلاحيات", "Accounts and access"), `<a class="pillButton" href="/#admin">${t("إضافة وتعديل متقدم", "Add & advanced edit")} ${icon(ExternalLink, 15)}</a>`) +
+    largeTitle(t("المستخدمون", "People"), t("الحسابات والصلاحيات", "Accounts and access"), `<button class="pillButton" data-sheet="newUser">${icon(UserPlus, 16)} ${t("إضافة مستخدم", "Add person")}</button>`) +
     `<div class="stats">${counts}</div>
      <label class="search wide">${icon(Search, 17)}<input type="search" data-search="userSearch" value="${esc(state.ui.userSearch || "")}" placeholder="${t("ابحث بالاسم أو البريد أو الدور", "Search name, email or role")}"></label>` +
     list(rows, empty(Users, t("لا توجد نتائج", "No results")))
@@ -442,8 +439,8 @@ function contentPage() {
   );
   return (
     largeTitle(t("المحتوى", "Content"), t("ما يراه الزوار في الصفحة الرئيسية", "What visitors see on the home page")) +
-    section(t("تجارب العملاء", "Client stories"), `<div class="chips">${chips}</div>` + list(stories, empty(MessageSquareQuote, t("لا توجد تجارب", "No stories"))), `<a class="pillButton" href="/#testimonials">${t("إضافة تجربة", "Add story")} ${icon(ExternalLink, 15)}</a>`) +
-    section(t("شركاؤنا", "Partners"), partners.length ? `<div class="partnerGrid">${partners.join("")}</div>` : empty(Handshake, t("لم تتم إضافة شركاء بعد", "No partners yet")), `<a class="pillButton" href="/#partners">${t("إضافة شريك", "Add partner")} ${icon(ExternalLink, 15)}</a>`)
+    section(t("تجارب العملاء", "Client stories"), `<div class="chips">${chips}</div>` + list(stories, empty(MessageSquareQuote, t("لا توجد تجارب", "No stories"))), `<button class="pillButton" data-sheet="story" data-sector="${where === "all" ? "" : where}">${icon(Plus, 15)} ${t("إضافة تجربة", "Add story")}</button>`) +
+    section(t("شركاؤنا", "Partners"), partners.length ? `<div class="partnerGrid">${partners.join("")}</div>` : empty(Handshake, t("لم تتم إضافة شركاء بعد", "No partners yet")), `<button class="pillButton" data-sheet="partner">${icon(Plus, 15)} ${t("إضافة شريك", "Add partner")}</button>`)
   );
 }
 
@@ -453,6 +450,11 @@ function settingsPage() {
   return (
     largeTitle(t("الإعدادات", "Settings")) +
     section(
+      t("الإدارة", "Manage"),
+      `<div class="list"><a class="row" href="#content">${chip({ icon: MessageSquareQuote, tint: "#5e5ce6" })}<span class="rowMain"><strong>${t("المحتوى", "Content")}</strong><small>${t("تجارب العملاء والشركاء", "Client stories and partners")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a>
+      <a class="row" href="#finance">${chip({ icon: Wallet, tint: "#2fb15d" })}<span class="rowMain"><strong>${t("الحسابات", "Finance")}</strong><small>${t("الدفعات والكشوف", "Payments and statements")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a></div>`,
+    ) +
+    section(
       t("التواصل", "Contact"),
       `<form class="list form" data-form="setWhatsApp"><label class="row static field"><span class="rowMain"><strong>${t("رقم واتساب الموقع", "Site WhatsApp number")}</strong><small>${t("يظهر في كل أزرار «تواصل مع الإدارة»", "Used by every “Contact management” button")}</small></span>
       <input name="number" dir="ltr" inputmode="tel" value="${esc(wa ? "+" + wa : "")}" required></label>
@@ -461,7 +463,7 @@ function settingsPage() {
     section(
       t("الحساب", "Account"),
       `<div class="list"><div class="row static"><span class="avatar">${initials(me.name, me.email)}</span><span class="rowMain"><strong>${esc(me.name || "")}</strong><small dir="ltr">${esc(me.email)}</small></span>${pill(roles[me.role], "info")}</div>
-      <a class="row" href="/#account">${chip({ icon: KeyRound, tint: "#8e8e93" })}<span class="rowMain"><strong>${t("تغيير كلمة المرور", "Change password")}</strong></span><span class="disclosure">${icon(ExternalLink, 16)}</span></a>
+      <button class="row" data-sheet="password">${chip({ icon: KeyRound, tint: "#8e8e93" })}<span class="rowMain"><strong>${t("تغيير كلمة المرور", "Change password")}</strong></span><span class="disclosure">${icon(forward, 18)}</span></button>
       <button class="row" data-lang>${chip({ icon: Globe, tint: "#0a84ff" })}<span class="rowMain"><strong>${t("اللغة", "Language")}</strong><small>${en ? "English" : "العربية"}</small></span><span class="value">${en ? "العربية" : "English"}</span></button>
       <a class="row" href="/">${chip({ icon: ExternalLink, tint: "#2fb15d" })}<span class="rowMain"><strong>${t("فتح الموقع", "Open the website")}</strong></span><span class="disclosure">${icon(forward, 18)}</span></a>
       <button class="row destructive" data-logout>${chip({ icon: LogOut, tint: "#ca153e" })}<span class="rowMain"><strong>${t("تسجيل الخروج", "Sign out")}</strong></span></button></div>`,
@@ -489,17 +491,6 @@ function inquirySheet(id) {
       ${q.done ? "" : `<button class="primary" data-act="resolve" data-id="${q.id}" data-close>${t("تم التواصل", "Mark resolved")}</button>`}
     </div>`;
 }
-function orderSheet(id) {
-  const o = state.data.orders.find((x) => x.id === id);
-  if (!o) return "";
-  const [label, tone] = orderStatus[o.status] || [esc(o.status), "mute"];
-  const bank = state.data.banks.find((b) => b.id === o.bank);
-  const fact = (k, v, ltr) => (v ? `<div><dt>${k}</dt><dd${ltr ? ' dir="ltr"' : ""}>${esc(v)}</dd></div>` : "");
-  return `<h2 id="sheetTitle">${t("طلب دم", "Blood request")} #${num(o.id)}</h2><p class="sheetSub">${pill(label, tone)}</p>
-    <dl class="facts">${fact(t("المستشفى", "Hospital"), o.hospital)}${fact(t("الفصيلة", "Blood type"), o.blood, true)}${fact(t("المنتج", "Component"), en ? o.en : o.ar)}${fact(t("الوحدات", "Units"), o.units && num(o.units))}
-    ${fact(t("المركز", "Center"), bank?.name || t("لم يُحوَّل بعد", "Not routed yet"))}${fact(t("مقدم الطلب", "Requester"), o.requester)}${fact(t("الهاتف", "Phone"), o.phone, true)}${fact(t("الطبيب", "Doctor"), o.doctor)}${fact(t("وقت الطلب", "Received"), when(o.created))}</dl>
-    <div class="sheetActions"><a class="primary" href="/#banks">${t("إدارة الطلب في نظام التنسيق", "Manage in coordination system")} ${icon(ExternalLink, 16)}</a></div>`;
-}
 function userSheet(id) {
   const u = state.data.users.find((x) => x.id === id);
   if (!u) return "";
@@ -510,10 +501,63 @@ function userSheet(id) {
     ${u.bank ? `<div><dt>${t("المركز", "Center")}</dt><dd>${esc(state.data.banks.find((b) => b.id === u.bank)?.name || "")}</dd></div>` : ""}
     <div><dt>${t("أُنشئ", "Created")}</dt><dd>${when(u.created)}</dd></div><div><dt>${t("آخر دخول", "Last sign-in")}</dt><dd>${when(u.last_login)}</dd></div>
     <div><dt>${t("جلسات مفتوحة", "Open sessions")}</dt><dd>${num(u.sessions)}</dd></div></dl>
+    <div class="sheetActions"><button class="secondary" data-sheet="editUser" data-id="${u.id}">${icon(Pencil, 17)} ${t("تعديل البيانات", "Edit details")}</button>
+      ${self ? "" : `<button class="secondary" data-sheet="resetPassword" data-id="${u.id}">${icon(KeyRound, 17)} ${t("كلمة مرور جديدة", "New password")}</button>`}</div>
     ${self ? `<p class="note">${t("لا يمكنك إيقاف حسابك أو إنهاء جلستك من هنا.", "You can't suspend or sign out your own account here.")}</p>` : `<div class="sheetActions">
       ${u.sessions ? `<button class="secondary" data-act="endSessions" data-id="${u.id}" data-close data-confirm="${t("تسجيل خروج هذا المستخدم من كل الأجهزة؟", "Sign this person out on every device?")}">${t("إنهاء الجلسات", "End sessions")}</button>` : ""}
       <button class="${u.active ? "destructiveButton" : "primary"}" data-act="toggleUser" data-id="${u.id}" data-close ${u.active ? `data-confirm="${t("إيقاف هذا الحساب؟ لن يستطيع تسجيل الدخول.", "Suspend this account? They won't be able to sign in.")}"` : ""}>${u.active ? t("إيقاف الحساب", "Suspend") : t("إعادة التفعيل", "Reactivate")}</button></div>`}`;
 }
+
+/* ---------- form sheets ---------- */
+const genButton = `<button type="button" class="textButton" data-generate>${icon(WandSparkles, 15)} ${t("توليد كلمة مرور قوية", "Generate a strong password")}</button>`;
+const passField = (label) => field("password", label, 'type="text" dir="ltr" minlength="12" maxlength="128" required autocomplete="new-password"', t("12 حرفًا على الأقل. انسخها وأرسلها لصاحب الحساب بطريقة آمنة.", "At least 12 characters. Copy it and share it with the person securely.")) + genButton;
+const bankChoices = () => [["", t("— لا يوجد —", "— None —")], ...state.data.banks.filter((b) => b.active).map((b) => [b.id, b.name])];
+const bankHint = `<p class="hint">${t("المركز مطلوب فقط لدور «موظف مركز».", "A center is only needed for the Center staff role.")}</p>`;
+const forms = {
+  newUser: () =>
+    sheetForm("user", t("مستخدم جديد", "New person"),
+      field("name", t("الاسم", "Name"), "required maxlength=128") + field("email", t("البريد الإلكتروني", "Email"), 'type="email" dir="ltr" required maxlength=128') +
+      passField(t("كلمة المرور", "Password")) + select("role", t("الدور", "Role"), roles, "member") + select("bank", t("المركز", "Center"), bankChoices(), "", "") + bankHint,
+      t("إنشاء الحساب", "Create account")),
+  editUser: (id) => {
+    const u = state.data.users.find((x) => x.id === id);
+    const self = u.id === state.me.id;
+    return sheetForm("editUser", esc(u.name || u.email),
+      field("name", t("الاسم", "Name"), `required maxlength=128 value="${esc(u.name)}"`) + field("email", t("البريد الإلكتروني", "Email"), `type="email" dir="ltr" required maxlength=128 value="${esc(u.email)}"`) +
+      (self ? `<p class="hint">${t("لا يمكنك تغيير دور حسابك.", "You can't change your own role.")}</p>` + `<input type="hidden" name="role" value="${u.role}">` : select("role", t("الدور", "Role"), roles, u.role)) +
+      select("bank", t("المركز", "Center"), bankChoices(), u.bank || "", "") + bankHint,
+      t("حفظ", "Save"), { id: u.id, reopen: "user:" + u.id, note: self ? "" : t("تغيير الدور أو البريد يُخرج المستخدم من كل الأجهزة.", "Changing the role or email signs the person out everywhere.") });
+  },
+  resetPassword: (id) => {
+    const u = state.data.users.find((x) => x.id === id);
+    return sheetForm("resetPassword", t("كلمة مرور جديدة", "New password"), passField(`${t("لـ", "For")} ${esc(u.name || u.email)}`), t("تعيين كلمة المرور", "Set password"),
+      { id: u.id, reopen: "user:" + u.id, note: t("سيُسجَّل خروج المستخدم من كل الأجهزة.", "The person will be signed out everywhere.") });
+  },
+  password: () =>
+    sheetForm("password", t("تغيير كلمة المرور", "Change password"),
+      field("old", t("كلمة المرور الحالية", "Current password"), 'type="password" dir="ltr" required autocomplete="current-password"') +
+      field("password", t("كلمة المرور الجديدة", "New password"), 'type="password" dir="ltr" minlength="12" maxlength="128" required autocomplete="new-password"', t("12 حرفًا على الأقل. ستبقى مسجلًا هنا وتخرج من الأجهزة الأخرى.", "At least 12 characters. You stay signed in here and are signed out elsewhere.")),
+      t("حفظ", "Save")),
+  story: (_, el) =>
+    sheetForm("addTestimonial", t("تجربة عميل جديدة", "New client story"),
+      field("name_ar", t("الاسم بالعربية", "Arabic name"), 'required maxlength=90 dir="rtl"') + field("name_en", t("الاسم بالإنجليزية", "English name"), 'required maxlength=90 dir="ltr"') +
+      select("sector", t("القطاع", "Sector"), { "": t("اختر القطاع", "Choose a sector"), ...Object.fromEntries(sectors.map((x) => [x.key, x.name])) }, el?.dataset.sector || "") +
+      area("quote_ar", t("التجربة بالعربية", "Arabic story"), 'required minlength=40 maxlength=600 rows=4 dir="rtl"') + area("quote_en", t("التجربة بالإنجليزية", "English story"), 'required minlength=40 maxlength=700 rows=4 dir="ltr"') +
+      field("photo", t("صورة صاحب التجربة", "Client photo"), 'type="file" accept="image/*" required data-preview="photo"') + `<div class="preview round" aria-live="polite"></div>` +
+      `<label class="check"><input type="checkbox" required><span>${t("أقر بأن التجربة حقيقية وأن صاحبها وافق على نشر اسمه وصورته", "I confirm this story is real and its owner consented to publishing their name and photo")}</span></label>`,
+      t("إضافة التجربة", "Add story"), { note: t("تظهر التجارب المفعّلة في الصفحة الرئيسية وتتبدل كل 30 ثانية.", "Active stories appear on the home page and rotate every 30 seconds.") }),
+  partner: () =>
+    sheetForm("addPartner", t("شريك جديد", "New partner"),
+      field("ar", t("اسم الشريك بالعربية", "Arabic name"), 'required maxlength=90 dir="rtl"') + field("en", t("اسم الشريك بالإنجليزية", "English name"), 'required maxlength=90 dir="ltr"') +
+      field("logo", t("الشعار · PNG / WebP / JPG", "Logo · PNG / WebP / JPG"), 'type="file" accept="image/png,image/webp,image/jpeg" required data-preview="logo"') +
+      `<label class="check"><input type="checkbox" name="clear" data-preview="logo"><span>${t("إزالة الخلفية البيضاء", "Remove white background")}</span></label><div class="preview" aria-live="polite"></div>`,
+      t("إضافة الشريك", "Add partner")),
+  center: (id) => blood.centerSheet(id),
+  product: (id) => blood.productSheet(id),
+  pay: (id) => blood.paySheet(id),
+  config: (_, el) => blood.configSheet(el.dataset.group, el.dataset.item),
+};
+const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id) };
 
 /* ---------- shell ---------- */
 const root = document.querySelector("#console");
@@ -524,6 +568,7 @@ const nav = () => [
 const admin = () => [
   ["users", Users, t("المستخدمون", "People")],
   ["content", MessageSquareQuote, t("المحتوى", "Content")],
+  ["finance", Wallet, t("الحسابات", "Finance")],
   ["settings", Settings, t("الإعدادات", "Settings")],
 ];
 const route = () => {
@@ -557,12 +602,12 @@ function shell() {
     ["settings", Settings, t("الإعدادات", "Settings")],
   ];
   const tabbar = `<nav class="tabbar" aria-label="${t("التنقل", "Navigation")}">${tabs
-    .map(([k, I, l, b]) => `<a href="#${k}" ${r === k || (k === "sectors" && r === "sector") || (k === "settings" && r === "content") ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
+    .map(([k, I, l, b]) => `<a href="#${k}" ${r === k || (k === "sectors" && r === "sector") || (k === "settings" && ["content", "finance"].includes(r)) ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
     .join("")}</nav>`;
   const page =
-    r === "sector" ? sectorPage(key) : r === "sectors" ? sectorsPage() : r === "inbox" ? inboxPage() : r === "users" ? usersPage() : r === "content" ? contentPage() : r === "settings" ? settingsPage() : overview();
+    r === "sector" ? sectorPage(key) : r === "sectors" ? sectorsPage() : r === "inbox" ? inboxPage() : r === "users" ? usersPage() : r === "content" ? contentPage() : r === "settings" ? settingsPage() : r === "finance" ? blood.financePage() : overview();
   const compact =
-    r === "sector" ? sector(key)?.name : { overview: t("نظرة عامة", "Overview"), sectors: t("القطاعات", "Sectors"), inbox: t("الوارد", "Inbox"), users: t("المستخدمون", "People"), content: t("المحتوى", "Content"), settings: t("الإعدادات", "Settings") }[r] || t("نظرة عامة", "Overview");
+    r === "sector" ? sector(key)?.name : { overview: t("نظرة عامة", "Overview"), sectors: t("القطاعات", "Sectors"), inbox: t("الوارد", "Inbox"), users: t("المستخدمون", "People"), content: t("المحتوى", "Content"), settings: t("الإعدادات", "Settings"), finance: t("الحسابات", "Finance") }[r] || t("نظرة عامة", "Overview");
   return `${side}<div class="stage"><header class="bar"><strong class="barTitle">${esc(compact || "")}</strong>
     <button class="iconButton" data-refresh aria-label="${t("تحديث البيانات", "Refresh data")}" title="${t("تحديث", "Refresh")}">${icon(RefreshCw, 18)}</button></header>
     <main class="page" id="page">${page}</main></div>${tabbar}`;
@@ -730,6 +775,27 @@ const done = {
   endSessions: t("تم إنهاء الجلسات", "Sessions ended"),
   toggleBank: t("تم تحديث حالة المركز", "Center status updated"),
   setWhatsApp: t("تم حفظ رقم واتساب", "WhatsApp number saved"),
+  user: t("تم إنشاء الحساب", "Account created"),
+  editUser: t("تم حفظ بيانات المستخدم", "Details saved"),
+  resetPassword: t("تم تعيين كلمة المرور الجديدة", "New password set"),
+  password: t("تم تغيير كلمة مرورك", "Your password was changed"),
+  addTestimonial: t("تمت إضافة التجربة", "Story added"),
+  addPartner: t("تمت إضافة الشريك", "Partner added"),
+  bank: t("تم حفظ المركز", "Center saved"),
+  saveProduct: t("تم حفظ النوع", "Component saved"),
+  toggleProduct: t("تم تحديث النوع", "Component updated"),
+  addOption: t("تمت إضافة المواصفة", "Specification added"),
+  toggleOption: t("تم تحديث المواصفة", "Specification updated"),
+  config: t("تم حفظ إعدادات الطلب", "Request settings saved"),
+  case: t("تم تسجيل الإجراء", "Action recorded"),
+  route: t("تم تحويل الطلب للمركز", "Request routed"),
+  accept: t("تم تأكيد القبول", "Acceptance confirmed"),
+  decline: t("تم تسجيل تعذّر التوفير", "Marked unavailable"),
+  finish: t("تم إتمام التنسيق", "Coordination completed"),
+  cancel: t("تم إلغاء الطلب", "Request cancelled"),
+  pay: t("أُرسلت الدفعة للمراجعة", "Payment sent for review"),
+  approve: t("تم اعتماد الدفعة وترحيلها", "Payment approved and posted"),
+  reject: t("تم رفض الدفعة", "Payment rejected"),
 };
 async function act(name, payload, control) {
   if (control) control.disabled = true;
@@ -767,11 +833,37 @@ document.addEventListener("click", async (e) => {
     return location.reload();
   }
   if (el.dataset.open) {
-    const id = Number(el.dataset.id);
-    const html = { inquiry: inquirySheet, order: orderSheet, user: userSheet }[el.dataset.open](id);
+    const html = sheets[el.dataset.open]?.(Number(el.dataset.id));
     if (html) openSheet(html);
     return;
   }
+  if (el.dataset.sheet) {
+    const html = forms[el.dataset.sheet]?.(Number(el.dataset.id) || 0, el);
+    if (html) openSheet(html);
+    // On desktop, jump straight to the first field; on phones, don't pop the keyboard uninvited.
+    if (!phone()) sheetBody.querySelector("input:not([type=hidden]), textarea")?.focus({ preventScroll: true });
+    return;
+  }
+  if (el.matches("[data-generate]")) {
+    const box = el.form.elements.password;
+    box.value = password();
+    box.select();
+    return;
+  }
+  if (el.dataset.download) {
+    try {
+      const r = await api("document", { id: el.dataset.download });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), (ch) => ch.charCodeAt(0))], { type: r.mime }));
+      a.download = "AEKR-" + el.dataset.download + "." + r.mime.split("/")[1];
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (err) {
+      say(err.message, "bad");
+    }
+    return;
+  }
+  if (el.matches("[data-print]")) return print();
   if (el.dataset.segValue) {
     const seg = el.closest("[data-seg]");
     const [kind, key] = seg.dataset.seg.split(":");
@@ -800,9 +892,23 @@ document.addEventListener("click", async (e) => {
     if (ok && el.hasAttribute("data-close")) closeSheet();
   }
 });
-document.addEventListener("change", (e) => {
+document.addEventListener("change", async (e) => {
   const box = e.target.closest("input[type=checkbox][data-act]");
-  if (box) act(box.dataset.act, { id: Number(box.dataset.id) }, box);
+  if (box) return act(box.dataset.act, { id: Number(box.dataset.id) }, box);
+  // Live preview of the photo or logo exactly as it will be stored.
+  const src = e.target.closest("[data-preview]");
+  if (!src) return;
+  const f = src.form,
+    out = f.querySelector(".preview");
+  try {
+    const url =
+      src.dataset.preview === "photo"
+        ? await preparePhoto(f.elements.photo.files[0], t)
+        : await prepareLogo(f.elements.logo.files[0], f.elements.clear.checked, t);
+    out.innerHTML = `<img src="${url}" alt="">`;
+  } catch (err) {
+    out.textContent = err.message;
+  }
 });
 document.addEventListener("input", (e) => {
   const field = e.target.closest("[data-search]");
@@ -830,7 +936,36 @@ document.addEventListener("submit", async (e) => {
     }
     return;
   }
-  if (f.dataset.form) await act(f.dataset.form, Object.fromEntries(new FormData(f)), button);
+  if (!f.dataset.form) return;
+  if (f.dataset.confirm && !confirm(f.dataset.confirm)) return;
+  const name = f.dataset.form,
+    data = Object.fromEntries(new FormData(f)),
+    submit = f.querySelector("button:not([type=button])"),
+    error = f.querySelector(".formError");
+  submit.disabled = true;
+  if (error) error.textContent = "";
+  try {
+    if (name === "addTestimonial") data.image = await preparePhoto(f.elements.photo.files[0], t);
+    if (name === "addPartner") data.image = await prepareLogo(f.elements.logo.files[0], Boolean(data.clear), t);
+    const file = name === "case" && data.kind === "file" ? await encodeFile(f.elements.file.files[0], t) : null;
+    for (const [k, v] of Object.entries(data)) if (v instanceof File) delete data[k];
+    if (file) data.file = file;
+    delete data.clear;
+    await api("action", { ...data, act: name, id: Number(f.dataset.id || 0), version: f.dataset.version });
+    await load();
+    render();
+    say(done[name] || t("تم الحفظ", "Saved"));
+    if (f.closest(".sheet")) {
+      const [kind, id] = (f.dataset.reopen || "").split(":");
+      const again = kind && sheets[kind]?.(Number(id));
+      if (again) openSheet(again);
+      else closeSheet();
+    }
+  } catch (err) {
+    if (error) error.textContent = err.message;
+    say(err.message, "bad");
+    submit.disabled = false;
+  }
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && sheetOpen) closeSheet();

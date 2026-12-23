@@ -1,0 +1,301 @@
+// Blood coordination, centers, components, request settings and finance —
+// the operational tools that used to live only in the old portal.
+import { labels, checks, events, stages } from "../workflow-schema.mjs";
+import { esc, field, select, hidden, sheetForm, inlineForm } from "./forms.js";
+
+export function bloodTools(c) {
+  const { state, t, en, num, when, icon, pill, list, empty, I } = c;
+  const bi = (pair) => pair?.[en ? 1 : 0] || "";
+  const name = (r) => (r ? (en ? r.en : r.ar) : "");
+  const money = (cents) =>
+    (Number(cents || 0) / 100).toLocaleString(en ? "en-EG" : "ar-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const pounds = (cents) => (Number(cents || 0) / 100).toFixed(2);
+  const direction = { in: t("من المركز للشركة", "Center pays company"), out: t("من الشركة للمركز", "Company pays center") };
+  const statuses = {
+    waiting: [t("بانتظار رد المركز", "Awaiting center"), "warn"],
+    accepted: [t("وافق المركز", "Accepted"), "info"],
+    declined: [t("تعذّر التوفير", "Unavailable"), "bad"],
+    done: [t("اكتمل التنسيق", "Completed"), "good"],
+    cancelled: [t("ملغي", "Cancelled"), "mute"],
+  };
+  const payStatus = { pending: [t("قيد المراجعة", "Pending"), "warn"], approved: [t("معتمدة", "Approved"), "good"], rejected: [t("مرفوضة", "Rejected"), "bad"] };
+  const methods = { نقدي: t("نقدي", "Cash"), "تحويل بنكي": t("تحويل بنكي", "Bank transfer"), "محفظة إلكترونية": t("محفظة إلكترونية", "Mobile wallet") };
+  const bankName = (id) => state.data.banks.find((b) => b.id === id)?.name || "";
+  const unassigned = (o) => !o.bank && o.status === "waiting";
+  const statusPill = (o) =>
+    unassigned(o) ? pill(t("بانتظار تعيين مركز", "Needs a center"), "bad") : pill(...(statuses[o.status] || [esc(o.status), "mute"]));
+  const rank = (o) => (["done", "cancelled"].includes(o.status) ? 1000 : 0) + (o.case?.priority?.rank ?? 100);
+
+  /* ---------- requests ---------- */
+  function orderRow(o) {
+    const product = [name(o), en ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ");
+    return `<button class="row" data-open="order" data-id="${o.id}">
+      <span class="avatar blood">${esc(o.blood || "—")}</span>
+      <span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${esc(o.hospital || "—")}</strong>
+        <small>${esc(product || t("طلب دون نوع مسجل", "No component recorded"))}${o.units ? ` · ${num(o.units)} ${esc(name(o.case?.unit) || t("وحدة", "units"))}` : ""}${o.case?.priority ? ` · ${esc(name(o.case.priority))}` : ""} · ${when(o.created)}</small></span>
+      ${statusPill(o)}<span class="disclosure">${icon(c.forward, 18)}</span></button>`;
+  }
+  function ordersTab() {
+    const f = state.ui.orders || "open";
+    const all = [...state.data.orders].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+    const rows = all.filter((o) => (f === "all" ? true : f === "open" ? !["done", "cancelled"].includes(o.status) : ["done", "cancelled"].includes(o.status)));
+    const waiting = all.filter(unassigned).length;
+    return (
+      c.segmented("orders", [["open", t("قيد العمل", "In progress")], ["closed", t("منتهية", "Finished")], ["all", t("الكل", "All")]], f) +
+      (waiting ? `<p class="callout bad">${icon(I.Droplet, 18)} ${t("طلبات بانتظار تعيين مركز:", "Requests waiting for a center:")} <b>${num(waiting)}</b></p>` : "") +
+      `<div class="spaced">${list(rows.map(orderRow), empty(I.Droplet, t("لا توجد طلبات هنا", "No requests here")))}</div>`
+    );
+  }
+  function orderSheet(id) {
+    const o = state.data.orders.find((x) => x.id === id);
+    if (!o) return "";
+    const x = o.case,
+      reopen = "order:" + o.id,
+      v = o.version;
+    const fact = (k, val, ltr) => (val || val === 0 ? `<div><dt>${k}</dt><dd${ltr ? ' dir="ltr"' : ""}>${esc(val)}</dd></div>` : "");
+    const minutes = Math.max(0, Math.floor((Date.now() - Date.parse(String(o.created).replace(" ", "T") + "Z")) / 60000));
+    let html = `<h2 id="sheetTitle">${t("طلب دم", "Blood request")} <bdi dir="ltr">AK-${o.id}</bdi></h2>
+      <p class="sheetSub">${statusPill(o)} ${x ? pill(bi(stages[x.stage]), "mute") : ""}</p>
+      <dl class="facts">${fact(t("المستشفى", "Hospital"), o.hospital)}${fact(t("الفصيلة", "Blood type"), o.blood, true)}
+      ${fact(t("المنتج", "Component"), [name(o), en ? o.variant_en : o.variant_ar].filter(Boolean).join(" · "))}
+      ${fact(t("الكمية", "Quantity"), o.units ? `${num(o.units)} ${name(x?.unit) || ""}` : "")}${fact(t("الاستعجال", "Priority"), name(x?.priority))}
+      ${fact(t("الموعد", "Appointment"), x?.appointment?.replace("T", " "))}${fact(t("المركز", "Center"), bankName(o.bank) || t("لم يُحدَّد بعد", "Not assigned"))}
+      ${fact(t("وقت الاستلام", "Received"), `${when(o.created)} · ${num(minutes)} ${t("دقيقة", "min")}`)}</dl>`;
+    // Contact
+    if (o.phone) {
+      const msg = state.data.config?.messages?.[0]?.[o.lang || "ar"]?.replaceAll("{ref}", "AK-" + o.id) || "";
+      html += `<h3 class="sheetHead3">${t("مقدم الطلب", "Requester")}</h3><dl class="facts">
+        ${fact(t("الطبيب", "Doctor"), o.doctor)}${fact(t("الصلة", "Relationship"), o.requester === "self" ? t("المريض", "Patient") : o.relationship)}
+        ${fact(t("المتبرعون", "Donors"), o.donors === -1 ? t("غير معلوم", "Unknown") : o.donors ? t("معه متبرعون", "Has donors") : t("دون متبرعين", "No donors"))}</dl>
+        <div class="sheetActions"><a class="secondary" dir="ltr" href="tel:+${esc(o.phone)}">${icon(I.Phone, 17)} +${esc(o.phone)}</a>
+        ${o.consent ? `<a class="secondary" target="_blank" rel="noreferrer" href="https://wa.me/${esc(o.phone)}?text=${encodeURIComponent(msg)}">WhatsApp ↗</a>` : ""}</div>`;
+    }
+    if (x?.fields) {
+      const yes = { yes: t("نعم", "Yes"), no: t("لا", "No"), unknown: t("غير معلوم", "Unknown") };
+      const show = (r) =>
+        ["sample", "delivered", "donors"].includes(r.id) ? yes[r.value] || r.value : r.value + (r.id === "age" ? " " + (en ? x.ageUnit : { years: "سنة", months: "شهر", days: "يوم" }[x.ageUnit] || "") : "");
+      html += `<h3 class="sheetHead3">${t("بيانات الطلب", "Request details")}</h3><dl class="facts">${x.fields.map((r) => fact(name(r), show(r))).join("")}
+        <div><dt>${t("التحقق", "Verification")}</dt><dd>${bi(checks[x.verification])}</dd></div></dl>`;
+    }
+    if (x) {
+      html += `<h3 class="sheetHead3">${t("المستندات", "Documents")}</h3>` +
+        (x.files?.length ? `<div class="fileList">${x.files.map((f) => `<button class="secondary" data-download="${f.id}">${icon(I.FileDown, 17)} ${esc(name(f.label))}</button>`).join("")}</div>` : `<p class="note">${t("لا توجد مرفقات.", "No attachments.")}</p>`);
+      if (x.docs?.length && x.stage !== "closed")
+        html += inlineForm("case", hidden("kind", "file") + select("document", t("نوع المستند", "Document"), Object.fromEntries(x.docs.map((d) => [d.id, name(d)]))) + field("file", t("صورة أو PDF", "Image or PDF"), 'type="file" accept="image/jpeg,image/png,application/pdf" required'), t("رفع", "Upload"), { id: o.id, version: v, reopen });
+    }
+    // Actions, following the same rules as the server.
+    const acts = [];
+    const others = state.data.banks.filter((b) => b.active && b.id !== o.bank);
+    if (o.bank && o.status === "waiting" && (!x || x.stage === "verified"))
+      acts.push(inlineForm("accept", "", t("تأكيد قبول المركز", "Confirm center accepted"), { id: o.id, version: v, reopen, tone: "primary" }));
+    if (o.bank && o.status === "waiting") acts.push(inlineForm("decline", "", t("تعذّر التوفير", "Mark unavailable"), { id: o.id, version: v, reopen }));
+    if (o.status === "accepted") acts.push(inlineForm("finish", "", t("إتمام التنسيق", "Complete coordination"), { id: o.id, version: v, reopen, tone: "primary", confirm: t("تأكيد إتمام التنسيق؟", "Confirm coordination is complete?") }));
+    if (["waiting", "declined"].includes(o.status) && others.length && (!x || ["reviewed", "technical", "verified", "declined"].includes(x.stage)))
+      acts.push(inlineForm("route", select("bank", o.bank ? t("مركز بديل", "Alternative center") : t("تحويل إلى مركز", "Route to center"), [["", t("اختر المركز", "Choose a center")], ...others.map((b) => [b.id, `${b.name} · ${b.city || ""}`])]), t("تحويل", "Route"), { id: o.id, version: v, reopen, tone: "primary" }));
+    if (x && x.stage !== "closed") {
+      if (["received", "missing", "declined", "reviewed"].includes(x.stage)) {
+        if (x.stage !== "reviewed") acts.push(inlineForm("case", hidden("kind", "reviewed"), t("اعتماد مراجعة المنسق", "Confirm coordinator review"), { id: o.id, version: v, reopen, tone: "primary" }));
+        acts.push(inlineForm("case", hidden("kind", "missing") + field("note", t("البيانات الناقصة", "Missing details"), "required maxlength=128"), t("طلب استكمال", "Ask for missing details"), { id: o.id, version: v, reopen }));
+      }
+      if (o.bank && ["technical", "verified"].includes(x.stage))
+        acts.push(inlineForm("case", hidden("kind", "verified") + select("verification", t("قرار المركز بشأن التحقق", "Center verification decision"), Object.fromEntries(Object.entries(checks).map(([k, p]) => [k, bi(p)])), x.verification), t("تسجيل المراجعة", "Record review"), { id: o.id, version: v, reopen }));
+      acts.push(inlineForm("case", hidden("kind", "note") + field("note", t("ملاحظة تواصل", "Contact note"), "required maxlength=128"), t("تسجيل", "Record"), { id: o.id, version: v, reopen }));
+    }
+    if (["waiting", "declined"].includes(o.status))
+      acts.push(inlineForm("cancel", "", t("إلغاء الطلب", "Cancel request"), { id: o.id, version: v, tone: "destructiveButton", confirm: t("إلغاء هذا الطلب؟", "Cancel this request?") }));
+    if (acts.length) html += `<h3 class="sheetHead3">${t("الإجراءات", "Actions")}</h3><div class="actionStack">${acts.join("")}</div>`;
+    if (x?.history?.length)
+      html += `<h3 class="sheetHead3">${t("السجل", "History")}</h3><ol class="timeline">${x.history
+        .map((h) => `<li><strong>${bi(events[h.kind]) || esc(h.kind)}</strong> ${h.note ? esc(Object.hasOwn(checks, h.note) ? bi(checks[h.note]) : h.note) : ""}<small>${esc(h.name || t("العميل", "Customer"))} · ${when(h.created)}</small></li>`)
+        .join("")}</ol>`;
+    return html;
+  }
+
+  /* ---------- centers ---------- */
+  function centersTab() {
+    return (
+      `<div class="tabTools"><button class="pillButton" data-sheet="center">${icon(I.Plus, 16)} ${t("إضافة مركز", "Add center")}</button></div>` +
+      list(
+        state.data.banks.map(
+          (b) => `<button class="row" data-sheet="center" data-id="${b.id}"><span class="avatar soft">${icon(I.Hospital, 18)}</span>
+            <span class="rowMain"><strong>${esc(b.name)}</strong><small>${esc(b.city || "")}${b.direction ? ` · ${direction[b.direction]} · ${money(b.fee)} ${t("ج.م", "EGP")}` : ""}</small></span>
+            ${b.active ? pill(t("نشط", "Active"), "good") : pill(t("موقوف", "Paused"), "mute")}<span class="disclosure">${icon(c.forward, 18)}</span></button>`,
+        ),
+        empty(I.Hospital, t("لا توجد مراكز مسجلة", "No centers yet"), t("أضف مركزًا واتفاقه المالي لتبدأ تحويل الطلبات.", "Add a center and its fee agreement to start routing requests.")),
+      )
+    );
+  }
+  function centerSheet(id) {
+    const b = state.data.banks.find((x) => x.id === id) || {};
+    const val = (s) => `value="${esc(s ?? "")}"`;
+    const body =
+      field("name", t("اسم المركز", "Center name"), `required maxlength=120 ${val(b.name)}`) +
+      field("city", t("المدينة", "City"), `required maxlength=120 ${val(b.city)}`) +
+      field("contact", t("تواصل المركز", "Center contact"), `maxlength=60 dir="ltr" ${val(b.contact)}`) +
+      select("direction", t("اتجاه الرسوم", "Fee direction"), direction, b.direction || "in") +
+      field("fee", t("رسوم الطلب بالجنيه", "Fee per request (EGP)"), `type="number" step=".01" min="0" required dir="ltr" ${val(pounds(b.fee))}`, b.id ? t("يسري التعديل على الطلبات الجديدة فقط.", "Changes apply to new requests only.") : "");
+    return (
+      sheetForm("bank", b.id ? esc(b.name) : t("مركز جديد", "New center"), body, t("حفظ الاتفاق", "Save agreement"), { id: b.id || 0 }) +
+      (b.id
+        ? `<div class="sheetActions single">${inlineForm("toggleBank", "", b.active ? t("إيقاف المركز", "Pause center") : t("تفعيل المركز", "Activate center"), { id: b.id, tone: b.active ? "destructiveButton" : "primary", confirm: b.active ? t("إيقاف هذا المركز؟ لن تُحوَّل إليه طلبات جديدة.", "Pause this center? No new requests will be routed to it.") : "" })}</div>`
+        : "")
+    );
+  }
+
+  /* ---------- components (blood types) ---------- */
+  function productsTab() {
+    return (
+      `<p class="note">${t("الحذف يخفي الاختيار من الطلبات الجديدة ويحتفظ بسجل الطلبات السابقة.", "Removing hides a choice from new requests and keeps past orders intact.")}</p>
+       <div class="tabTools"><button class="pillButton" data-sheet="product">${icon(I.Plus, 16)} ${t("إضافة نوع", "Add component")}</button></div>` +
+      list(
+        state.data.products.map(
+          (p) => `<button class="row" data-sheet="product" data-id="${p.id}"><span class="avatar blood">${icon(I.Droplet, 17)}</span>
+            <span class="rowMain"><strong>${esc(name(p))}</strong><small>${num(p.options.filter((o) => o.active).length)} ${t("مواصفات", "specifications")}${p.presets ? ` · ${t("كميات سريعة", "Shortcuts")} ${esc(p.presets)}` : ""}</small></span>
+            ${p.active ? "" : pill(t("محذوف", "Removed"), "mute")}<span class="disclosure">${icon(c.forward, 18)}</span></button>`,
+        ),
+        empty(I.Droplet, t("لا توجد أنواع بعد", "No components yet")),
+      )
+    );
+  }
+  function productSheet(id) {
+    const p = state.data.products.find((x) => x.id === id);
+    const names = (r = {}) =>
+      field("ar", t("الاسم بالعربية", "Arabic name"), `required maxlength=80 dir="rtl" value="${esc(r.ar || "")}"`) +
+      field("en", t("الاسم بالإنجليزية", "English name"), `required maxlength=80 dir="ltr" value="${esc(r.en || "")}"`);
+    const editor =
+      names(p) +
+      field("presets", t("كميات سريعة بالوحدات (اختياري)", "Unit shortcuts (optional)"), `dir="ltr" placeholder="1, 2, 4" value="${esc(p?.presets || "")}"`, t("افصل الأرقام بفاصلة.", "Separate numbers with commas."));
+    if (!p) return sheetForm("saveProduct", t("نوع جديد", "New component"), editor, t("إضافة", "Add"));
+    const reopen = "product:" + p.id;
+    return (
+      (p.active ? sheetForm("saveProduct", esc(name(p)), editor, t("حفظ", "Save"), { id: p.id, version: p.version, reopen }) : `<h2 id="sheetTitle">${esc(name(p))}</h2><p class="sheetSub">${pill(t("محذوف", "Removed"), "mute")}</p>`) +
+      (p.active
+        ? `<h3 class="sheetHead3">${t("المواصفات الاختيارية", "Optional specifications")}</h3>` +
+          (p.options.length
+            ? `<div class="list flat">${p.options
+                .map((o) => `<div class="row static"><span class="rowMain"><strong>${esc(o.ar)}</strong><small dir="ltr">${esc(o.en)}</small></span>${o.active ? "" : pill(t("محذوفة", "Removed"), "mute")}${inlineForm("toggleOption", "", o.active ? t("حذف", "Remove") : t("استعادة", "Restore"), { id: o.id, version: o.active, reopen, tone: "textButton" })}</div>`)
+                .join("")}</div>`
+            : "") +
+          inlineForm("addOption", hidden("parent", p.id) + names(), t("إضافة مواصفة", "Add specification"), { reopen })
+        : "") +
+      `<div class="sheetActions single">${inlineForm("toggleProduct", "", p.active ? t("حذف من قائمة الطلب", "Remove from request form") : t("استعادة", "Restore"), { id: p.id, version: p.active, reopen, tone: p.active ? "destructiveButton" : "primary", confirm: p.active ? t("إخفاء هذا النوع من الطلبات الجديدة؟", "Hide this component from new requests?") : "" })}</div>`
+    );
+  }
+
+  /* ---------- request settings ---------- */
+  const fixed = ["messages", "templates", "core"];
+  function settingsTab() {
+    const cfg = state.data.config;
+    if (!cfg) return empty(I.Settings, t("الإعدادات غير متاحة", "Settings unavailable"));
+    return (
+      `<p class="note">${t("تسري التغييرات على الطلبات الجديدة. تبقى بيانات الطلبات السابقة كما سُجّلت.", "Changes apply to new requests. Past requests keep their original details.")}</p>` +
+      Object.entries(labels)
+        .map(([k, title]) => {
+          const rows = (cfg[k] || []).map(
+            (r) => `<button class="row" data-sheet="config" data-group="${k}" data-item="${esc(r.id)}"><span class="rowMain"><strong>${esc(r.ar || "—")}</strong><small dir="ltr">${esc(r.en || "")}</small></span>
+              ${r.required ? pill(t("مطلوب", "Required"), "info") : ""}${k === "priorities" ? pill(`${num(r.rank)}`, "mute") : ""}${r.active === false ? pill(t("مخفي", "Hidden"), "mute") : ""}<span class="disclosure">${icon(c.forward, 18)}</span></button>`,
+          );
+          const add = fixed.includes(k) ? "" : `<button class="pillButton" data-sheet="config" data-group="${k}">${icon(I.Plus, 15)} ${t("إضافة", "Add")}</button>`;
+          return c.section(bi(title), list(rows, empty(I.Settings, t("لا توجد بنود", "No entries"))), add);
+        })
+        .join("")
+    );
+  }
+  function configSheet(group, item) {
+    const cfg = state.data.config,
+      r = (cfg[group] || []).find((x) => x.id === item) || {};
+    const msg = group === "messages";
+    const body =
+      hidden("group", group) +
+      hidden("item", r.id || "") +
+      ["ar", "en"]
+        .map((l) => field(l, l === "ar" ? t("بالعربية", "Arabic") : t("بالإنجليزية", "English"), `dir="${l === "ar" ? "rtl" : "ltr"}" maxlength="${msg ? 400 : 120}" value="${esc(r[l] || "")}" ${group === "templates" ? "" : "required"}`))
+        .join("") +
+      (["fields", "docs"].includes(group) ? select("required", t("الإلزام", "Requirement"), { no: t("اختياري", "Optional"), yes: t("مطلوب", "Required") }, r.required ? "yes" : "no") : "") +
+      (group === "priorities"
+        ? field("rank", t("الترتيب", "Rank"), `type="number" min="1" max="99" required value="${r.rank || 5}"`) +
+          select("mode", t("السلوك", "Behavior"), { normal: t("عادي", "Standard"), date: t("موعد محدد", "Appointment"), urgent: t("تنبيه طوارئ", "Emergency notice") }, r.mode || "normal")
+        : "");
+    const note = msg ? t("استخدم {ref} لرقم الطلب.", "Use {ref} for the request reference.") : group === "templates" ? t("اسم القالب المعتمد لكل لغة، أو اتركه فارغًا لإعداد الخادم.", "Approved template name per language, or blank for the server default.") : "";
+    return (
+      sheetForm("config", bi(labels[group]), body, r.id ? t("حفظ", "Save") : t("إضافة", "Add"), { version: cfg.version, note }) +
+      (r.id && !fixed.includes(group)
+        ? `<div class="sheetActions single">${inlineForm("config", hidden("group", group) + hidden("item", r.id) + hidden("toggle", "1"), r.active === false ? t("استعادة", "Restore") : t("إخفاء من النموذج", "Hide from the form"), { version: cfg.version, tone: r.active === false ? "primary" : "destructiveButton" })}</div>`
+        : "")
+    );
+  }
+
+  /* ---------- finance ---------- */
+  function ledgerOrders() {
+    return state.data.orders
+      .filter((o) => o.status === "done")
+      .map((o) => {
+        const paid = state.data.payments.filter((p) => p.oid === o.id);
+        const sum = (s) => paid.filter((p) => p.status === s).reduce((n, p) => n + p.amount, 0);
+        return { ...o, due: o.fee - sum("approved"), pending: sum("pending") };
+      });
+  }
+  function financePage() {
+    const orders = ledgerOrders(),
+      total = (arr, k) => arr.reduce((s, o) => s + o[k], 0);
+    const tiles = [
+      [I.ArrowDownLeft, t("مستحق للشركة", "Owed to the company"), total(orders.filter((o) => o.direction === "in"), "due"), ""],
+      [I.ArrowUpRight, t("مستحق للمراكز", "Owed to centers"), total(orders.filter((o) => o.direction === "out"), "due"), ""],
+      [I.Clock, t("دفعات قيد المراجعة", "Payments in review"), total(orders, "pending"), "warn"],
+    ]
+      .map(([Ic, l, n, tone]) => `<div class="tile ${tone}"><span class="tileIcon">${icon(Ic, 20)}</span><strong>${money(n)}</strong><span>${l} · ${t("ج.م", "EGP")}</span></div>`)
+      .join("");
+    const closable = orders.filter((o) => !o.due && (o.case?.stage || o.stage) === "done");
+    const payments = state.data.payments.map((p) => {
+      const o = orders.find((x) => x.id === p.oid) || {};
+      const mine = p.author === state.me.id;
+      return `<div class="row static"><span class="avatar soft">${icon(I.Receipt, 17)}</span>
+        <span class="rowMain"><strong>${esc(bankName(o.bank))} · <bdi dir="ltr">AK-${p.oid}</bdi> · ${money(p.amount)} ${t("ج.م", "EGP")}</strong>
+        <small>${direction[o.direction] || ""} · ${methods[p.method] || esc(p.method)} · ${esc(p.ref)} · ${when(p.created)}</small></span>
+        ${pill(...(payStatus[p.status] || [esc(p.status), "mute"]))}
+        ${p.status === "pending" ? (mine ? `<small class="muted">${t("بانتظار مراجعة حساب آخر", "Needs another reviewer")}</small>` : `<button class="textButton" data-act="approve" data-id="${p.id}" data-confirm="${t("اعتماد هذه الدفعة وترحيلها؟", "Approve and post this payment?")}">${t("اعتماد", "Approve")}</button><button class="textButton danger" data-act="reject" data-id="${p.id}" data-confirm="${t("رفض هذه الدفعة؟", "Reject this payment?")}">${t("رفض", "Reject")}</button>`) : ""}</div>`;
+    });
+    const statements = state.data.banks
+      .map((b) => {
+        const set = orders.filter((o) => o.bank === b.id);
+        if (!set.length) return "";
+        const rows = set.map(
+          (o) => `<div class="row static"><span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${direction[o.direction]}</strong>
+            <small>${t("الرسوم", "Fee")} ${money(o.fee)} · ${t("المتبقي", "Remaining")} ${money(o.due)} · ${t("معلق", "Pending")} ${money(o.pending)}</small></span>
+            ${o.due > o.pending ? `<button class="textButton" data-sheet="pay" data-id="${o.id}">${t("تسجيل دفعة", "Record payment")}</button>` : pill(t("مسدد", "Settled"), "good")}</div>`,
+        );
+        const entries = state.data.ledger
+          .filter((l) => set.some((o) => o.id === l.oid))
+          .map((l) => `<li>#${l.id} · <bdi dir="ltr">AK-${l.oid}</bdi> · ${when(l.created)} · ${t("مدين", "Dr")} ${esc(c.tr(l.debit))} · ${t("دائن", "Cr")} ${esc(c.tr(l.credit))} · <b>${money(l.amount)}</b></li>`)
+          .join("");
+        return `<details class="statement" open><summary><strong>${esc(b.name)}</strong><span>${t("للشركة", "To company")} ${money(set.filter((o) => o.direction === "in").reduce((s, o) => s + o.due, 0))} · ${t("للمركز", "To center")} ${money(set.filter((o) => o.direction === "out").reduce((s, o) => s + o.due, 0))}</span></summary>
+          <div class="list">${rows.join("")}</div>${entries ? `<ol class="ledger">${entries}</ol>` : ""}</details>`;
+      })
+      .join("");
+    return (
+      c.largeTitle(t("الحسابات", "Finance"), t("بالجنيه المصري · تُرحَّل الدفعات بعد اعتمادها من حساب آخر", "In EGP · payments post after another account approves them"), `<button class="pillButton" data-print>${icon(I.Printer, 15)} ${t("طباعة الكشف", "Print statement")}</button>`) +
+      `<div class="tiles three">${tiles}</div>` +
+      (closable.length
+        ? c.section(t("طلبات جاهزة للإغلاق", "Ready to close"), list(closable.map((o) => `<div class="row static"><span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${esc(o.hospital || bankName(o.bank))}</strong><small>${t("تم السداد بالكامل", "Fully settled")}</small></span>${inlineForm("case", hidden("kind", "closed"), t("إغلاق الطلب", "Close request"), { id: o.id, version: o.version, tone: "textButton" })}</div>`), ""))
+        : "") +
+      c.section(t("مراجعة الدفعات", "Payment review"), list(payments, empty(I.Receipt, t("لا توجد دفعات بعد", "No payments yet")))) +
+      c.section(t("كشوف المراكز", "Center statements"), statements || empty(I.Hospital, t("لا توجد طلبات مكتملة بعد", "No completed requests yet")))
+    );
+  }
+  function paySheet(id) {
+    const o = ledgerOrders().find((x) => x.id === id);
+    if (!o) return "";
+    const max = pounds(o.due - o.pending);
+    return sheetForm(
+      "pay",
+      `${t("تسجيل دفعة", "Record payment")} · <bdi dir="ltr">AK-${o.id}</bdi>`,
+      field("amount", t("المبلغ بالجنيه", "Amount (EGP)"), `type="number" min="0.01" max="${max}" step=".01" required dir="ltr" value="${max}"`) +
+        select("method", t("الطريقة", "Method"), methods) +
+        field("ref", t("مرجع الإيصال", "Receipt reference"), "required maxlength=128 dir=\"ltr\""),
+      t("إرسال للمراجعة", "Send for review"),
+      { id: o.id, note: `${esc(bankName(o.bank))} · ${direction[o.direction]} · ${t("المتبقي", "Remaining")} ${money(o.due - o.pending)} ${t("ج.م", "EGP")}` },
+    );
+  }
+
+  return { orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, statusPill };
+}
