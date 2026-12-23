@@ -2,14 +2,14 @@
 
 هذه الحسابات مخصصة [لنسخة المعاينة](https://staging.aekrgrop.net/) فقط. استخدم بيانات وهمية ولا ترفع مستندات مرضى حقيقية.
 
-نزّل [ملف الدخول المشفّر](AEKR-testing.7z) وافتحه باستخدام 7-Zip ومفتاح التسليم المحفوظ خارج المستودع. استخدم قيمة `preview` لفتح الموقع، ثم اختر تسجيل الدخول واستخدم `email` و`password` للدور المطلوب. استخدم ملف متصفح منفصل لكل دور أو سجّل الخروج قبل تبديل الحسابات.
+نزّل [ملف الدخول المشفّر](AEKR-testing.7z) وافتحه باستخدام 7-Zip ومفتاح التسليم المحفوظ خارج المستودع. استخدم قيمة `preview` لفتح الموقع، ثم اختر تسجيل الدخول واستخدم `email` و`password` للدور المطلوب. استخدم ملف متصفح منفصل لكل دور أو سجّل الخروج قبل تبديل الحسابات. حسابات الفريق (المدير والمنسق والمركز والمحاسب) تعمل من [لوحة التحكم](https://staging.aekrgrop.net/console)، وحساب المستخدم من الموقع.
 
 | الدور | البريد | الصفحة |
 | --- | --- | --- |
-| المدير | admin@aekr.test | [المستخدمون](https://staging.aekrgrop.net/#admin) · [الشركاء](https://staging.aekrgrop.net/#partners) |
-| المنسق | coordinator@aekr.test | [تعيين الطلبات](https://staging.aekrgrop.net/#banks) |
-| موظف مركز أيكر التجريبي | bank@aekr.test | [طلبات المركز](https://staging.aekrgrop.net/#banks) |
-| المحاسب | finance@aekr.test | [التحصيل](https://staging.aekrgrop.net/#finance) |
+| المدير | admin@aekr.test | [لوحة التحكم](https://staging.aekrgrop.net/console) |
+| المنسق | coordinator@aekr.test | [طلبات الدم](https://staging.aekrgrop.net/console#requests) |
+| موظف مركز أيكر التجريبي | bank@aekr.test | [طلبات المركز](https://staging.aekrgrop.net/console#requests) |
+| المحاسب | finance@aekr.test | [الحسابات](https://staging.aekrgrop.net/console#finance) |
 | المستخدم | member@aekr.test | [طلباتي](https://staging.aekrgrop.net/#track) |
 
 ## تجربة دورة الطلب
