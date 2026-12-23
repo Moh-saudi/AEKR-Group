@@ -1104,6 +1104,7 @@ function portal(p) {
   return (
     '<div class="workspace">' +
     tabs +
+    (is("admin") ? `<a href="/console">${english ? "Control console ↗" : "لوحة التحكم ↗"}</a>` : "") +
     `<button id="refresh">${tr("تحديث")} ↻</button></div>` +
     (is("admin", "coordinator")
       ? `<a id="queueNotice" href="#banks" aria-live="polite">${queueText(db.orders.filter((o) => !o.bank && o.status === "waiting").length)}</a>`

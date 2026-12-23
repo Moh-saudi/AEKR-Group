@@ -73,7 +73,7 @@ export function createApp({ folder = join(homedir(), ".aekr") } = {}) {
     }),
   );
   app.use("/api", (req, res) => res.sendStatus(404));
-  app.use(express.static("dist", { dotfiles: "deny" }));
+  app.use(express.static("dist", { dotfiles: "deny", extensions: ["html"] }));
   app.use((err, req, res, next) => {
     if (err.message.includes("UNIQUE constraint"))
       return res
