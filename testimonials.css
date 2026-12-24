@@ -8,25 +8,25 @@ html[lang=ar] .storiesHead .tag{font-family:"Cairo Variable",sans-serif;letter-s
 .storyControls[hidden]{display:none}
 .storyControls button{white-space:nowrap;background:white;color:#102945;border:1px solid #cfdeea;border-radius:12px;min-width:44px;min-height:44px;padding:0 14px;font-size:15px}
 .storyControls [data-step]{font-size:24px;line-height:1}
-.story{display:grid;grid-template-columns:minmax(160px,260px) 1fr;gap:clamp(20px,4vw,48px);align-items:center;margin:0;animation:storyIn .6s ease}
+.clientStory{display:grid;grid-template-columns:minmax(160px,260px) 1fr;gap:clamp(20px,4vw,48px);align-items:center;margin:0;animation:clientStoryIn .6s ease}
 .storyMedia{aspect-ratio:1;border-radius:24px;overflow:hidden;background:#d6e7f2;box-shadow:0 18px 40px -24px #10294566}
 .storyMedia img,.storyMedia video{width:100%;height:100%;object-fit:cover;display:block}
-.story blockquote{margin:0;position:relative}
-.story blockquote:before{content:"“";position:absolute;inset-inline-start:-6px;top:-46px;font:700 96px/1 Georgia,serif;color:#ca153e;opacity:.18}
-.story blockquote p{font-size:clamp(17px,1.6vw,21px);line-height:1.9;margin:0 0 20px}
-.story figcaption{display:flex;flex-direction:column;gap:2px;border-inline-start:3px solid #ca153e;padding-inline-start:14px}
-.story figcaption strong{font-size:18px}
-.story figcaption span{color:#486178;font-size:14px}
+.clientStory blockquote{margin:0;position:relative}
+.clientStory blockquote:before{content:"“";position:absolute;inset-inline-start:-6px;top:-46px;font:700 96px/1 Georgia,serif;color:#ca153e;opacity:.18}
+.clientStory blockquote p{font-size:clamp(17px,1.6vw,21px);line-height:1.9;margin:0 0 20px}
+.clientStory figcaption{display:flex;flex-direction:column;gap:2px;border-inline-start:3px solid #ca153e;padding-inline-start:14px}
+.clientStory figcaption strong{font-size:18px}
+.clientStory figcaption span{color:#486178;font-size:14px}
 .storyDots{display:flex;justify-content:center;gap:8px;margin-top:22px}
 .storyDots button{width:10px;height:10px;padding:0;border-radius:10px;background:#a9c1d3;transition:width .3s}
 .storyDots button[aria-current=true]{width:30px;background:#ca153e}
-@keyframes storyIn{from{opacity:0;transform:translateY(8px)}}
-@media(prefers-reduced-motion:reduce){.story{animation:none}}
+@keyframes clientStoryIn{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){.clientStory{animation:none}}
 @media(max-width:720px){
 .storiesHead{flex-direction:column;align-items:flex-start}
-.story{grid-template-columns:1fr;text-align:start}
+.clientStory{grid-template-columns:1fr;text-align:start}
 .storyMedia{width:min(220px,62vw);margin-inline:auto}
-.story blockquote:before{top:-30px;font-size:72px}
+.clientStory blockquote:before{top:-30px;font-size:72px}
 }
 /* admin */
 .portal form[data-act=addTestimonial] label:has(textarea){flex:1 1 100%}

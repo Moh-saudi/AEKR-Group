@@ -118,7 +118,7 @@ export function testimonialSlider(section, items) {
   function show(n) {
     current = (n + items.length) % items.length;
     const s = items[current];
-    stage.innerHTML = `<figure class="story"><div class="storyMedia">${media(s)}</div>
+    stage.innerHTML = `<figure class="clientStory"><div class="storyMedia">${media(s)}</div>
       <blockquote><p>${esc(english ? s.quote_en : s.quote_ar)}</p>
       <figcaption><strong>${esc(english ? s.name_en : s.name_ar)}</strong><span>${esc(sectorName(s.sector))}</span></figcaption></blockquote></figure>`;
     dots.querySelectorAll("button").forEach((d, i) => d.setAttribute("aria-current", i === current));

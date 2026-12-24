@@ -38,7 +38,9 @@ function itemCard({ label, detail, id }) {
       ? `<a href="#new">${id === 41 ? say("طلب مشتقات الدم", "Request components") : tr("طلب تنسيق دم")} ${tr("←")}</a>`
       : id === 39
         ? `<a href="#track">${tr("طلباتي")} ${tr("←")}</a>`
-        : contact(tr(label));
+        : id === 36
+          ? `<a href="#donate">${say("سجّل متبرعًا", "Sign up to donate")} ${tr("←")}</a>`
+          : contact(tr(label));
   return `<div class="serviceItem${id === 38 ? " requestRow" : ""}"><img loading="lazy" src="/platforms/service-${id}.webp" alt=""><div><h3>${id === 38 ? tr("طلب الدم") : tr(label)}</h3>${id === 38 ? `<p>${tr(label)}</p>` : ""}${detail ? "<p>" + tr(detail) + "</p>" : ""}${action}</div>${arrow()}</div>`;
 }
 export function story(main, key) {
@@ -56,7 +58,7 @@ export function story(main, key) {
   main.innerHTML = `<div class="story ${key}">
 <div class="trail"><a href="#home">${tr("الرئيسية")}</a> / ${sector ? `<a href="#services">${tr("خدماتنا")}</a> / ` : ""}${name}</div>
 <div class="cover"><div class="copy"><h1 tabindex="-1">${title}<br><span>${end}</span></h1><p>${lead}</p><div class="storyAction">${action}</div></div>${photo(key)}</div>
-${sector ? `<div class="directory"><div class="directoryHead"><h2>${say("اختر الخدمة", "Find a service")}</h2><label class="lookup">${createElement(Search).outerHTML}<input type="search" placeholder="${say("ابحث في الخدمات", "Search services")}" aria-label="${say("ابحث في الخدمات", "Search services")}"></label></div><p class="noMatch" role="status" hidden>${say("لم نجد خدمة بهذا الاسم. جرّب كلمة أخرى.", "No services found. Try another keyword.")}</p>${blood ? `<p>${say("يمكنك تقديم الطلب دون تسجيل الدخول. بقية الموضوعات للاستفسار فقط. لا تعتمد على المنصة في حالات الطوارئ.", "Submit a request without signing in. Other topics are for inquiries only. Do not rely on this platform for emergencies.")}</p>` : ""}<div class="serviceGrid">${items.map(itemCard).join("")}</div></div>` : `<div class="chapter"><h2>${about[4]}</h2><p>${about[5]}</p></div>`}
+${sector ? `<div class="directory"><div class="directoryHead"><h2>${say("اختر الخدمة", "Find a service")}</h2><label class="lookup">${createElement(Search).outerHTML}<input type="search" placeholder="${say("ابحث في الخدمات", "Search services")}" aria-label="${say("ابحث في الخدمات", "Search services")}"></label></div><p class="noMatch" role="status" hidden>${say("لم نجد خدمة بهذا الاسم. جرّب كلمة أخرى.", "No services found. Try another keyword.")}</p>${blood ? `<p>${say("يمكنك طلب الدم أو التسجيل للتبرع دون تسجيل الدخول. بقية الموضوعات للاستفسار فقط. لا تعتمد على المنصة في حالات الطوارئ.", "Request blood or sign up to donate without signing in. Other topics are for inquiries only. Do not rely on this platform for emergencies.")}</p>` : ""}<div class="serviceGrid">${items.map(itemCard).join("")}</div></div>` : `<div class="chapter"><h2>${about[4]}</h2><p>${about[5]}</p></div>`}
 <h2>${tr(sector ? "استكشف أيضًا" : "قطاعات المجموعة")}</h2><div class="more">${catalog
     .filter((c) => c.key !== key)
     .map(
