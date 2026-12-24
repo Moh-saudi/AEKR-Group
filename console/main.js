@@ -148,6 +148,11 @@ const auditText = {
   pay: t("تسجيل دفعة", "Payment recorded"),
   approve: t("اعتماد دفعة", "Payment approved"),
   reject: t("رفض دفعة", "Payment rejected"),
+  donorAdd: t("تسجيل متبرع", "Donor registered"),
+  donorLink: t("ترشيح متبرع لطلب", "Donor linked"),
+  donorStatus: t("تحديث حالة متبرع", "Donor status updated"),
+  donorGave: t("تسجيل تبرع", "Donation recorded"),
+  donorToggle: t("إيقاف أو تفعيل متبرع", "Donor paused or reactivated"),
   billing: t("تحديث رسوم التنسيق", "Coordination fee updated"),
   clientPay: t("تسجيل دفعة عميل", "Client payment recorded"),
   clientApprove: t("اعتماد دفعة عميل", "Client payment approved"),
@@ -269,7 +274,7 @@ function storyRow(s) {
     <button class="iconButton danger" data-act="deleteTestimonial" data-id="${s.id}" data-confirm="${t("حذف هذه التجربة نهائيًا؟", "Delete this story permanently?")}" aria-label="${t("حذف", "Delete")}">${icon(Trash2, 18)}</button></div>`;
 }
 const list = (rows, fallback) => (rows.length ? `<div class="list">${rows.join("")}</div>` : fallback);
-const I = { Droplet, Hospital, Plus, Settings, Phone, FileDown, ArrowDownLeft, ArrowUpRight, Clock, Receipt, Printer };
+const I = { Droplet, Hospital, Plus, Settings, Phone, FileDown, ArrowDownLeft, ArrowUpRight, Clock, Receipt, Printer, Search };
 const blood = bloodTools({ state, t, tr, en, num, when, icon, pill, list, empty, I, forward, segmented, section, largeTitle });
 const orderRow = (o) => blood.orderRow(o);
 
@@ -352,7 +357,7 @@ function sectorPage(key) {
   const isBlood = key === "blood";
   const tabs = [
     ...(isBlood
-      ? [["orders", t("طلبات الدم", "Requests")], ["centers", t("المراكز", "Centers")], ["products", t("المكونات", "Components")], ["requestSettings", t("إعدادات الطلب", "Request form")]]
+      ? [["orders", t("طلبات الدم", "Requests")], ["donors", t("المتبرعون", "Donors")], ["centers", t("المراكز", "Centers")], ["products", t("المكونات", "Components")], ["requestSettings", t("إعدادات الطلب", "Request form")]]
       : [["requests", t("طلبات التواصل", "Inquiries")]]),
     ["services", t("الخدمات", "Services")],
     ["stories", t("تجارب العملاء", "Stories")],
@@ -373,6 +378,7 @@ function sectorPage(key) {
       empty(Inbox, t("لا توجد طلبات تواصل لهذا القطاع بعد", "No inquiries for this sector yet"), t("تظهر هنا طلبات الزوار عند الضغط على «تواصل مع الإدارة» في صفحة القطاع.", "Visitors' requests appear here when they tap “Contact management” on the sector page.")),
     );
   } else if (tab === "orders") body = blood.ordersTab();
+  else if (tab === "donors") body = blood.donorsTab();
   else if (tab === "centers") body = blood.centersTab();
   else if (tab === "products") body = blood.productsTab();
   else if (tab === "requestSettings") body = blood.settingsTab();
@@ -490,7 +496,9 @@ function opsOverview() {
   );
 }
 const requestsPage = () =>
-  largeTitle(state.me.role === "bank" ? t("طلبات مركزك", "Your center's requests") : t("طلبات الدم", "Blood requests"), t("مرتبة حسب الاستعجال", "Sorted by urgency")) + blood.ordersTab();
+  largeTitle(state.me.role === "bank" ? t("طلبات مركزك", "Your center's requests") : t("طلبات الدم", "Blood requests"), t("مرتبة حسب الاستعجال", "Sorted by urgency")) +
+  (state.me.role === "coordinator" ? segmented("bloodView", [["orders", t("الطلبات", "Requests")], ["donors", t("المتبرعون", "Donors")]], state.ui.bloodView || "orders") : "") +
+  (state.me.role === "coordinator" && state.ui.bloodView === "donors" ? blood.donorsTab() : blood.ordersTab());
 const centersPage = () => largeTitle(t("المراكز", "Centers"), t("المراكز المتاحة لتحويل الطلبات", "Centers available for routing")) + blood.centersTab();
 
 function settingsPage() {
@@ -629,9 +637,11 @@ const forms = {
   product: (id) => blood.productSheet(id),
   pay: (id) => blood.paySheet(id),
   clientPay: (id) => blood.clientPaySheet(id),
+  donorAdd: () => blood.donorAddSheet(),
+  donorMatch: (id) => blood.matchSheet(id),
   config: (_, el) => blood.configSheet(el.dataset.group, el.dataset.item),
 };
-const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id) };
+const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), donor: (id) => blood.donorSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id) };
 
 /* ---------- shell ---------- */
 const root = document.querySelector("#console");
@@ -911,6 +921,11 @@ const done = {
   pay: t("أُرسلت الدفعة للمراجعة", "Payment sent for review"),
   approve: t("تم اعتماد الدفعة وترحيلها", "Payment approved and posted"),
   reject: t("تم رفض الدفعة", "Payment rejected"),
+  donorAdd: t("تمت إضافة المتبرع", "Donor added"),
+  donorLink: t("تم ترشيح المتبرع للطلب", "Donor linked to the request"),
+  donorStatus: t("تم تحديث حالة المتبرع", "Donor status updated"),
+  donorGave: t("تم تسجيل التبرع", "Donation recorded"),
+  donorToggle: t("تم تحديث حالة المتبرع", "Donor updated"),
   billing: t("تم حفظ الرسوم وطرق الدفع", "Fee and payment methods saved"),
   clientPay: t("أُرسل المبلغ للمراجعة", "Payment sent for review"),
   clientApprove: t("تم اعتماد دفعة العميل", "Client payment approved"),
@@ -997,8 +1012,9 @@ document.addEventListener("click", async (e) => {
     scrollTo(0, y);
     return;
   }
-  if (el.dataset.filter || el.dataset.storyFilter) {
-    if (el.dataset.filter) state.ui.inboxSector = el.dataset.filter;
+  if (el.dataset.filter || el.dataset.storyFilter || el.dataset.donorType) {
+    if (el.dataset.donorType) state.ui.donorType = el.dataset.donorType;
+    else if (el.dataset.filter) state.ui.inboxSector = el.dataset.filter;
     else state.ui.storySector = el.dataset.storyFilter;
     const y = scrollY;
     render();

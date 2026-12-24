@@ -31,6 +31,92 @@ export function bloodTools(c) {
     unassigned(o) ? pill(t("بانتظار تعيين مركز", "Needs a center"), "bad") : pill(...(statuses[o.status] || [esc(o.status), "mute"]));
   const rank = (o) => (["done", "cancelled"].includes(o.status) ? 1000 : 0) + (o.case?.priority?.rank ?? 100);
 
+  /* ---------- donors ---------- */
+  const donorState = { asked: [t("مطلوب التواصل", "To contact"), "warn"], agreed: [t("وافق", "Agreed"), "info"], donated: [t("تبرع", "Donated"), "good"], declined: [t("اعتذر", "Declined"), "mute"] };
+  const typeOf = (d) => (d.abo === "?" ? "؟" : d.abo + (d.rh === "?" ? "" : d.rh === "-" ? "−" : d.rh));
+  const phoneLocal = (p) => (p.startsWith("20") ? "0" + p.slice(2) : "+" + p);
+  const lastGave = (d) => (d.last_donation ? `${t("آخر تبرع", "Last donated")} <bdi dir="ltr">${esc(d.last_donation)}</bdi>` : t("لم يسجل تبرعًا سابقًا", "No past donation recorded"));
+  const gifts = (test) => (state.data.donors?.donations || []).filter(test);
+  function donorsTab() {
+    const type = state.ui.donorType || "all",
+      term = (state.ui.donorSearch || "").trim().toLowerCase();
+    const every = state.data.donors.donors;
+    const types = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-", "?"];
+    const key = (d) => (d.abo === "?" || d.rh === "?" ? "?" : d.abo + d.rh);
+    const rows = every
+      .filter((d) => (type === "all" || key(d) === type) && (!term || `${d.name} ${d.city} ${d.phone} ${phoneLocal(d.phone)}`.toLowerCase().includes(term)))
+      .sort((a, b) => b.active - a.active)
+      .map((d) => `<button class="row" data-open="donor" data-id="${d.id}"><span class="avatar blood" dir="ltr">${typeOf(d)}</span>
+        <span class="rowMain"><strong>${esc(d.name)}</strong><small>${esc(d.city)} · ${lastGave(d)}</small></span>
+        ${d.active ? "" : pill(t("موقوف", "Paused"), "mute")}<span class="disclosure">${icon(c.forward, 18)}</span></button>`);
+    const chips = [["all", t("كل الفصائل", "All types")], ...types.map((x) => [x, x === "?" ? t("غير معلومة", "Unknown") : `<bdi dir="ltr">${x}</bdi>`])]
+      .map(([k, l]) => `<button class="filterChip" aria-pressed="${k === type}" data-donor-type="${k}">${l}</button>`)
+      .join("");
+    return (
+      `<div class="tabTools"><button class="pillButton" data-sheet="donorAdd">${icon(I.Plus, 16)} ${t("إضافة متبرع", "Add a donor")}</button></div>
+      <label class="search wide">${icon(I.Search, 17)}<input type="search" data-search="donorSearch" value="${esc(state.ui.donorSearch || "")}" placeholder="${t("ابحث بالاسم أو المدينة أو الهاتف", "Search name, city or phone")}"></label>
+      <div class="chips">${chips}</div>` +
+      list(rows, empty(I.Droplet, every.length ? t("لا توجد نتائج", "No results") : t("لا يوجد متبرعون بعد", "No donors yet"), every.length ? "" : t("يظهر هنا من يسجل من صفحة «التبرع بالدم» أو من تضيفه بنفسك.", "People who sign up on the donation page, or whom you add, appear here.")))
+    );
+  }
+  const donorName = (id) => state.data.donors.donors.find((d) => d.id === id);
+  // Actions on one donor-request link, from either the donor's or the request's sheet.
+  function giftActions(g, reopen) {
+    const go = (status, label, tone) => inlineForm("donorStatus", hidden("status", status), label, { id: g.id, reopen, tone, confirm: status === "donated" ? t("تأكيد أن التبرع تم اليوم؟", "Confirm the donation happened today?") : "" });
+    if (is("bank")) return g.status === "agreed" ? go("donated", t("تم التبرع", "Donated"), "textButton") : "";
+    if (!is("admin", "coordinator") || !["asked", "agreed"].includes(g.status)) return "";
+    return (g.status === "asked" ? go("agreed", t("وافق", "Agreed"), "textButton") : go("donated", t("تم التبرع", "Donated"), "textButton")) + go("declined", t("اعتذر", "Declined"), "textButton danger");
+  }
+  function donorSheet(id) {
+    const d = donorName(id);
+    if (!d) return "";
+    const reopen = "donor:" + id;
+    const past = gifts((g) => g.donor === id).map((g) => `<div class="row static payRow"><span class="rowMain"><strong>${g.oid ? `<bdi dir="ltr">AK-${g.oid}</bdi>` : t("تبرع عام", "General donation")}</strong><small>${g.donated_on ? `<bdi dir="ltr">${esc(g.donated_on)}</bdi>` : when(g.created)}</small></span>${pill(...donorState[g.status])}${giftActions(g, reopen)}</div>`);
+    return `<h2 id="sheetTitle">${esc(d.name)}</h2><p class="sheetSub">${pill(`<bdi dir="ltr">${typeOf(d)}</bdi>`, "bad")} ${d.active ? pill(t("متاح للتواصل", "Can be contacted"), "good") : pill(t("موقوف", "Paused"), "mute")}</p>
+      <dl class="facts"><div><dt>${t("المدينة", "City")}</dt><dd>${esc(d.city)}</dd></div><div><dt>${t("الهاتف", "Phone")}</dt><dd dir="ltr">${esc(phoneLocal(d.phone))}</dd></div><div><dt>${t("آخر تبرع", "Last donation")}</dt><dd dir="ltr">${esc(d.last_donation || "—")}</dd></div><div><dt>${t("تاريخ التسجيل", "Registered")}</dt><dd>${when(d.created)}</dd></div></dl>
+      ${d.active ? `<div class="sheetActions"><a class="secondary" href="tel:+${esc(d.phone)}">${icon(I.Phone, 17)} ${t("اتصال", "Call")}</a><a class="secondary" target="_blank" rel="noreferrer" href="https://wa.me/${esc(d.phone)}">${t("واتساب", "WhatsApp")} ↗</a></div>` : ""}
+      <h3 class="sheetHead3">${t("التبرعات والطلبات", "Donations and requests")}</h3>${list(past, `<p class="note">${t("لا يوجد سجل بعد.", "Nothing recorded yet.")}</p>`)}
+      <h3 class="sheetHead3">${t("الإجراءات", "Actions")}</h3><div class="actionStack">
+      ${inlineForm("donorGave", field("on", t("تبرع عام بتاريخ", "General donation on"), `type="date" required max="${new Date().toLocaleDateString("en-CA")}" dir="ltr"`), t("تسجيل", "Record"), { id, reopen })}
+      ${inlineForm("donorToggle", "", d.active ? t("إيقاف التواصل معه", "Stop contacting") : t("إعادة التفعيل", "Reactivate"), { id, reopen, tone: d.active ? "destructiveButton" : "secondary" })}</div>`;
+  }
+  function donorAddSheet() {
+    const pair = (name, label, values) => select(name, label, [["", "—"], ...values]);
+    return sheetForm(
+      "donorAdd",
+      t("إضافة متبرع", "Add a donor"),
+      select("source", t("المصدر", "Source"), { phone: t("مكالمة", "Phone call"), whatsapp: t("واتساب", "WhatsApp"), visit: t("زيارة", "Visit") }) +
+        field("name", t("الاسم", "Name"), "required maxlength=90") +
+        field("phone", t("الهاتف", "Phone"), 'type="tel" dir="ltr" required maxlength=32') +
+        pair("abo", t("الفصيلة", "Blood group"), [["A", "A"], ["B", "B"], ["AB", "AB"], ["O", "O"], ["?", t("غير معلومة", "Unknown")]]) +
+        pair("rh", t("العامل الريسوسي", "Rh factor"), [["+", "+"], ["-", "−"], ["?", t("غير معلوم", "Unknown")]]) +
+        field("city", t("المدينة", "City"), "required maxlength=90") +
+        field("last", t("آخر تبرع (اختياري)", "Last donation (optional)"), `type="date" dir="ltr" max="${new Date().toLocaleDateString("en-CA")}"`) +
+        `<label class="check"><input type="checkbox" name="adult" value="yes" required><span>${t("أتم 18 سنة", "Is 18 or older")}</span></label><label class="check"><input type="checkbox" name="consent" value="yes" required><span>${t("وافق على حفظ بياناته والتواصل معه ومشاركتها مع المركز", "Agreed to storage, contact and sharing with the center")}</span></label>`,
+      t("إضافة", "Add"),
+    );
+  }
+  // Same blood type first, then those who have gone longest without donating.
+  function matchSheet(id) {
+    const o = state.data.orders.find((x) => x.id === id);
+    if (!o) return "";
+    const taken = new Set(gifts((g) => g.oid === id && g.status !== "declined").map((g) => g.donor));
+    const same = (d) => `${d.abo} ${d.rh}` === o.blood;
+    const pool = state.data.donors.donors.filter((d) => d.active && !taken.has(d.id)).sort((a, b) => same(b) - same(a));
+    const rows = pool.slice(0, 60).map((d) => `<div class="row static payRow"><span class="avatar blood" dir="ltr">${typeOf(d)}</span><span class="rowMain"><strong>${esc(d.name)}</strong><small>${esc(d.city)} · ${lastGave(d)}</small></span>${same(d) ? pill(t("نفس الفصيلة", "Same type"), "good") : ""}${inlineForm("donorLink", hidden("donor", d.id), t("ترشيح", "Link"), { id, reopen: "order:" + id, tone: "textButton" })}</div>`);
+    return `<h2 id="sheetTitle">${t("متبرع للطلب", "Donor for")} <bdi dir="ltr">AK-${id}</bdi></h2><p class="sheetNote">${t("فصيلة الطلب", "Requested type")} <b dir="ltr">${esc(o.blood)}</b>. ${t("المركز هو من يقرر التوافق والأهلية.", "The center decides compatibility and eligibility.")}</p>${list(rows, `<p class="note">${t("لا يوجد متبرعون متاحون في القائمة.", "No available donors on the list.")}</p>`)}`;
+  }
+  function orderDonors(o) {
+    if (!is("admin", "coordinator", "bank")) return "";
+    const rows = gifts((g) => g.oid === o.id).map((g) => {
+      const d = g.name ? g : donorName(g.donor);
+      return `<div class="row static payRow"><span class="avatar blood" dir="ltr">${typeOf(d)}</span><span class="rowMain"><strong>${esc(d.name)}</strong><small><a dir="ltr" href="tel:+${esc(d.phone)}">${esc(phoneLocal(d.phone))}</a></small></span>${pill(...donorState[g.status])}${giftActions(g, "order:" + o.id)}</div>`;
+    });
+    const open = is("admin", "coordinator") && ["waiting", "declined", "accepted"].includes(o.status);
+    if (!rows.length && !open) return "";
+    return `<h3 class="sheetHead3">${t("المتبرعون للطلب", "Donors for this request")}</h3>${list(rows, "")}${open ? `<div class="sheetActions"><button class="secondary" data-sheet="donorMatch" data-id="${o.id}">${icon(I.Plus, 17)} ${t("ترشيح متبرع من القائمة", "Link a donor from the list")}</button></div>` : ""}`;
+  }
+
   /* ---------- requests ---------- */
   function orderRow(o) {
     const product = [name(o), en ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ");
@@ -102,6 +188,7 @@ export function bloodTools(c) {
       if (x.docs?.length && x.stage !== "closed")
         html += inlineForm("case", hidden("kind", "file") + select("document", t("نوع المستند", "Document"), Object.fromEntries(x.docs.map((d) => [d.id, name(d)]))) + field("file", t("صورة أو PDF", "Image or PDF"), 'type="file" accept="image/jpeg,image/png,application/pdf" required'), t("رفع", "Upload"), { id: o.id, version: v, reopen });
     }
+    html += orderDonors(o);
     // Actions, following the same rules as the server.
     const acts = [];
     const others = state.data.banks.filter((b) => b.active && b.id !== o.bank);
@@ -362,5 +449,5 @@ export function bloodTools(c) {
     );
   }
 
-  return { orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
+  return { donorsTab, donorSheet, donorAddSheet, matchSheet, orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
 }

@@ -49,6 +49,8 @@ export const events = {
   pay: ["تسجيل دفعة", "Payment recorded"],
   approve: ["اعتماد دفعة", "Payment approved"],
   reject: ["رفض دفعة", "Payment rejected"],
+  donor: ["ترشيح متبرع", "Donor linked"],
+  donated: ["تم تبرع", "Donation completed"],
   clientPay: ["تسجيل دفعة العميل", "Client payment recorded"],
   clientApprove: ["اعتماد دفعة العميل", "Client payment approved"],
   clientReject: ["رفض دفعة العميل", "Client payment rejected"],

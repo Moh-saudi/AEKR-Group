@@ -9,6 +9,7 @@ import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import "./portal.css";
 import "./finish.css";
 import { payBox, findForm } from "./client-pay.js";
+import { donateForm, donateThanks, inviteLink } from "./donate.js";
 import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
 import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
 import { enterStep } from "./app.js";
@@ -852,6 +853,7 @@ function receiptView(r) {
  <p>${r.stage ? bi(stages[r.stage]) : r.unassigned && r.status === "waiting" ? unassigned() : statuses[r.status]}</p>
  <p>${t("احتفظ برقم الطلب. تقدر تتابعه في أي وقت من صفحة المتابعة برقم الطلب ورقم هاتفك.", "Keep this reference. You can return any time from the tracking page with this number and your phone.")}</p>
  ${payBox(r.client, { t, esc })}
+ ${inviteLink({ t, id: r.id, status: r.status, site: endpoint || location.origin })}
  <div class="receiptNav"><button id="refresh">${tr("تحديث")}</button><a class="cta" target="_blank" rel="noreferrer" href="https://wa.me/${r.number}?text=${encodeURIComponent(t("أود متابعة الطلب ", "Please check request ") + "AK-" + r.id)}">WhatsApp ↗</a><a href="#find">${t("متابعة طلب آخر", "Track another request")}</a><a href="#new">${tr("طلب تنسيق جديد")}</a></div></div>`;
 }
 function caseRank(o) {
@@ -900,7 +902,7 @@ function orders(ops) {
         if (!ops || is("admin"))
           tools += action("cancel", `${tr("إلغاء الطلب")}`, o.id);
       }
-      return `<article data-priority="${esc(o.case?.priority.id || "")}" data-stage="${o.case?.stage || o.status}" data-status="${o.status}"><b dir="ltr">AK-${o.id}</b><strong>${esc(o.hospital)}</strong><span>${esc([productName(o), english ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ") || sayBlood("طلب سابق دون نوع مسجل", "Legacy request without a component"))}</span><b dir="ltr" class="bloodType">${esc(o.blood)}</b> ${o.units} ${o.case ? esc(productName(o.case.unit)) : tr("الوحدات")} ${o.bank ? " · " + bankName(o.bank) : ""}<em>${!o.bank && o.status === "waiting" ? unassigned() : statuses[o.status]}</em>${casePanel(o, ops)}${ops ? "" : payBox(o.client, { t: sayBlood, esc, id: o.id })}${ops ? followup(o) : ""}<small>${time(o.created)}</small>${tools}</article>`;
+      return `<article data-priority="${esc(o.case?.priority.id || "")}" data-stage="${o.case?.stage || o.status}" data-status="${o.status}"><b dir="ltr">AK-${o.id}</b><strong>${esc(o.hospital)}</strong><span>${esc([productName(o), english ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ") || sayBlood("طلب سابق دون نوع مسجل", "Legacy request without a component"))}</span><b dir="ltr" class="bloodType">${esc(o.blood)}</b> ${o.units} ${o.case ? esc(productName(o.case.unit)) : tr("الوحدات")} ${o.bank ? " · " + bankName(o.bank) : ""}<em>${!o.bank && o.status === "waiting" ? unassigned() : statuses[o.status]}</em>${casePanel(o, ops)}${ops ? "" : payBox(o.client, { t: sayBlood, esc, id: o.id }) + inviteLink({ t: sayBlood, id: o.id, status: o.status, site: endpoint || location.origin })}${ops ? followup(o) : ""}<small>${time(o.created)}</small>${tools}</article>`;
     })
     .join("");
   return (
@@ -1190,6 +1192,10 @@ async function render() {
       condition(main.querySelector("form"));
       return;
     }
+    if (p === "donate" || /^donate\/\d{1,9}$/.test(p)) {
+      main.innerHTML = donateForm({ t: sayBlood, esc, ref: p.slice(7) });
+      return;
+    }
     if (p === "find" || (p === "receipt" && !sessionStorage.receipt)) {
       main.innerHTML = findForm({ t: sayBlood, form, input });
       return;
@@ -1273,6 +1279,12 @@ main.addEventListener("submit", async (e) => {
       sessionStorage.receipt = data.key;
       location.hash = "receipt";
       notify(tr("تم تسجيل الطلب") + " AK-" + result.id);
+      return;
+    }
+    if (act === "donate") {
+      await api("donate", data);
+      main.innerHTML = donateThanks({ t: sayBlood });
+      scrollTo(0, 0);
       return;
     }
     if (act === "findOrder") {

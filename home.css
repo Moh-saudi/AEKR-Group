@@ -790,5 +790,5 @@ footer {
 @media (max-width: 850px){
   .mobileBloodRow{display:flex;gap:10px;align-items:stretch}
   .mobileBloodRow .mobileBlood{flex:1.4}
-  .mobileBloodRow .donateSoon{flex:1;min-height:auto;padding:10px 12px;border-radius:16px;font-size:15px;flex-wrap:wrap;gap:4px 8px;opacity:1}
+  .mobileBloodRow .donateLink{flex:1;min-height:auto;padding:10px 12px;border-radius:16px;font-size:15px}
 }

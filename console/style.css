@@ -471,11 +471,11 @@ button:disabled { opacity: 0.5; pointer-events: none; }
 .note { color: var(--secondary); font-size: 0.9rem; }
 
 /* Many tabs (blood sector): a scrolling row instead of a cramped segmented control. */
-.segmented[style*="--count:6"] { display: flex; overflow-x: auto; scrollbar-width: none; max-width: none; }
-.segmented[style*="--count:6"]::-webkit-scrollbar { display: none; }
-.segmented[style*="--count:6"] .thumb { display: none; }
-.segmented[style*="--count:6"] button { flex: 1 0 auto; padding: 0 16px; }
-.segmented[style*="--count:6"] button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+.segmented[style*="--count:7"] { display: flex; overflow-x: auto; scrollbar-width: none; max-width: none; }
+.segmented[style*="--count:7"]::-webkit-scrollbar { display: none; }
+.segmented[style*="--count:7"] .thumb { display: none; }
+.segmented[style*="--count:7"] button { flex: 1 0 auto; padding: 0 16px; }
+.segmented[style*="--count:7"] button[aria-selected="true"] { background: var(--surface); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
 
 /* ---------- finance ---------- */
 .tiles.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -505,3 +505,7 @@ button:disabled { opacity: 0.5; pointer-events: none; }
   .payRow .rowMain { flex: 1 1 70%; }
   .payRow .rowMain strong, .payRow .rowMain small { white-space: normal; }
 }
+.segmented + .segmented { margin-top: 12px; }
+.sheet .payRow { flex-wrap: wrap; }
+.sheet .payRow .rowMain { flex: 1 1 70%; }
+.sheet .payRow .rowMain strong, .sheet .payRow .rowMain small { white-space: normal; }

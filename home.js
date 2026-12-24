@@ -218,13 +218,12 @@ fetch("/client/info.json", { cache: "no-store" })
   })
   .catch(() => console.warn(`${tr("راجع ملف بيانات الشركة")}`));
 footer();
-// Blood donation is not open yet: shown beside the request button, disabled until launch.
-export const donateSoon = () =>
-  `<button type="button" class="donateSoon" disabled aria-disabled="true">${icon(HeartPulse)} ${english ? "Donate blood" : "التبرع بالدم"}<small>${english ? "Coming soon" : "قريبًا"}</small></button>`;
+export const donateLink = () =>
+  `<a class="donateLink" href="#donate">${icon(HeartPulse)} ${english ? "Donate blood" : "التبرع بالدم"}</a>`;
 export function home(main, loadPartners, loadStories = async () => []) {
   main.innerHTML = `<div class="landing">
 <div class="hero" aria-label="${tr("عن المجموعة")}" role="region"><div class="scene"></div><div class="controls"><button aria-label="${tr("السابق")}">${icon(ChevronRight)}</button>${slides.map((_, i) => `<button class="dot" aria-label="${slides[i][1]} ${slides[i][2]}"></button>`).join("")}<button aria-label="${tr("التالي")}">${icon(ChevronLeft)}</button><button class="pause"></button></div></div>
-<div class="mobileBloodRow"><a class="mobileBlood" href="#new">${icon(Droplet)} ${tr("طلب الدم")} ${icon(ArrowLeft)}</a>${donateSoon()}</div>
+<div class="mobileBloodRow"><a class="mobileBlood" href="#new">${icon(Droplet)} ${tr("طلب الدم")} ${icon(ArrowLeft)}</a>${donateLink()}</div>
 ${shortcuts()}<section class="partnerRail" hidden><div><h2>${tr("شركاؤنا")}</h2><button type="button"></button></div><div class="logoWindow"><div class="logoTrack" dir="ltr"></div></div></section>
 ${services(groups, icon)}
 ${highlights()}

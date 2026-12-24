@@ -2,6 +2,7 @@ import { workflow } from "./workflow.mjs";
 import { intake } from "./intake.mjs";
 import { bloodCatalog } from "./blood-catalog.mjs";
 import { clientPayments, clientMethods } from "./client-payments.mjs";
+import { donations } from "./donations.mjs";
 import {
   randomBytes,
   scryptSync,
@@ -133,6 +134,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
   }
   const flow = workflow({ one, run, all, db, check, str, log, clientSettled: (o) => client.settled(o) });
   const client = clientPayments({ db, one, all, run, check, str, cents, phoneNumber, digest, event: flow.event, log });
+  const donation = donations({ db, one, all, run, check, str, phoneNumber, event: flow.event, log });
   app.use("/api", (req, res, next) => {
     req.key = digest((req.headers.authorization || "").replace(/^Bearer /, ""));
     const session = one(
@@ -189,6 +191,10 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     digest,
     contactNumber,
     log,
+  });
+  app.post("/api/donate", limit(), (req, res) => {
+    tx(() => donation.submit(req.body || {}, req.me));
+    res.json({ ok: true });
   });
   app.get("/api/me", (req, res) => res.json({ me: req.me || null }));
   app.post(["/api/login", "/api/register"], (req, res) =>
@@ -302,6 +308,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         : [],
       audit: a ? all("SELECT * FROM audit ORDER BY id DESC LIMIT 200") : [],
       payments: fin ? all("SELECT * FROM payments ORDER BY id DESC") : [],
+      donors: ops ? donation.report() : staff ? { donors: [], donations: donation.forCenter(u.bank) } : null,
       billing: ops ? client.billing() : null,
       clients: fin ? client.report() : null,
       ledger: fin ? all("SELECT * FROM ledger ORDER BY id DESC") : [],
@@ -547,6 +554,25 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         } else if (act === "billing") {
           admin();
           detail = String(client.setBilling(d).fee);
+        } else if (act === "donorAdd") {
+          allow("admin", "coordinator");
+          check(["phone", "whatsapp", "visit", "email"].includes(d.source));
+          target = donation.register(d, { source: d.source, author: u.id });
+          detail = d.source;
+        } else if (act === "donorLink") {
+          allow("admin", "coordinator");
+          donation.link(Number(d.donor), id, u.id);
+          detail = "AK-" + id;
+        } else if (act === "donorStatus") {
+          allow("admin", "coordinator", "bank");
+          target = donation.status(id, d, u, denied);
+          detail = d.status;
+        } else if (act === "donorGave") {
+          allow("admin", "coordinator");
+          donation.general(id, d, u);
+        } else if (act === "donorToggle") {
+          allow("admin", "coordinator");
+          donation.toggle(id);
         } else if (act === "clientPay") {
           allow("admin", "finance", "coordinator");
           check(clientMethods.includes(d.method));
