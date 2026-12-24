@@ -1,6 +1,7 @@
 export function intake({
   limit,
   flow,
+  client,
   app,
   db,
   one,
@@ -33,21 +34,25 @@ export function intake({
       products: products.catalog(false),
       config: publicConfig(),
       me: req.me?.active ? req.me : null,
+      fee: client.billing().fee,
     }),
   );
   app.post("/api/receipt", limit(), (req, res) => {
-    const key = str(req.body?.key, 64);
+    const oid = client.locate(req.body, req.me);
     const row = one(
-      "SELECT id,status,bank IS NULL unassigned FROM orders JOIN intake ON request_id=id WHERE receipt=?",
-      digest(key),
+      "SELECT id,status,bank IS NULL unassigned FROM orders WHERE id=?",
+      oid,
     );
-    check(row, "الطلب غير موجود", 404);
     res.json({
       ...row,
       stage: one("SELECT stage FROM cases WHERE oid=?", row.id)?.stage,
+      client: client.summary(oid, true),
       number: contactNumber(),
     });
   });
+  app.post("/api/client-pay", limit(), (req, res) =>
+    res.json(tx(() => client.submit(req.body, req.me))),
+  );
   app.post("/api/intake", limit(), (req, res) => {
     const d = req.body || {};
     check(typeof d.key === "string" && /^[a-f0-9]{64}$/.test(d.key));
@@ -79,6 +84,7 @@ export function intake({
       ).lastInsertRowid;
       flow.save(id, d, owner);
       products.save(id, d);
+      client.quote(id);
       const lang = d.lang === "en" ? "en" : "ar";
       const consent = d.consent === "yes";
       const staff = ["coordinator", "admin"].includes(req.me?.role);

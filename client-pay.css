@@ -1,0 +1,21 @@
+.payBox{max-width:560px;margin:22px 0;padding:20px;border:1px solid #dbe6ee;border-radius:20px;background:#fff}
+.payHead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;color:#486178;font-size:15px}
+.payHead strong{color:#102945;font-size:26px;line-height:1.2}
+.portal .payBox p{margin:10px 0 0;font-size:15.5px;line-height:1.7;color:#31495f}
+.payBox.good{background:#eef8f3;border-color:#c6e6d6}
+.payBox.wait{background:#fff8ec;border-color:#f1dfbd}
+.payBox.bad{background:#fdf1f3;border-color:#f3cdd5}
+.payWays{display:grid;gap:10px;margin-top:16px}
+.payWays details{margin:0;padding:0;border:1px solid #dbe6ee;border-radius:14px;background:#f7fafc}
+.payWays summary{display:flex;align-items:center;min-height:52px;padding:0 16px;font-size:16px;font-weight:700;color:#102945;cursor:pointer}
+.payWays details>:not(summary){margin-inline:16px!important}
+.payWays details>:last-child{margin-bottom:16px!important}
+.payWays form{display:grid;gap:12px;margin-top:12px}
+.payWays label{display:grid;gap:6px;margin:0}
+.payWays input{width:100%;min-height:48px;margin:0;font-size:16px}
+.payWays button{min-height:50px}
+.payTo{display:block;margin-top:6px;font-size:20px;color:#102945;overflow-wrap:anywhere;user-select:all}
+html[dir=rtl] .payTo{text-align:right}
+.receiptNav{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:20px 0}
+.portal .payWays form{padding:0;margin-top:12px;border:0;background:none;box-shadow:none;max-width:none}
+.portal .payWays form label,.portal .payBox p{text-align:start;max-width:none}

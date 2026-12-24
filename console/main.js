@@ -148,6 +148,10 @@ const auditText = {
   pay: t("تسجيل دفعة", "Payment recorded"),
   approve: t("اعتماد دفعة", "Payment approved"),
   reject: t("رفض دفعة", "Payment rejected"),
+  billing: t("تحديث رسوم التنسيق", "Coordination fee updated"),
+  clientPay: t("تسجيل دفعة عميل", "Client payment recorded"),
+  clientApprove: t("اعتماد دفعة عميل", "Client payment approved"),
+  clientReject: t("رفض دفعة عميل", "Client payment rejected"),
 };
 
 /* ---------- api ---------- */
@@ -504,7 +508,8 @@ function settingsPage() {
       `<form class="list form" data-form="setWhatsApp"><label class="row static field"><span class="rowMain"><strong>${t("رقم واتساب الموقع", "Site WhatsApp number")}</strong><small>${t("يظهر في كل أزرار «تواصل مع الإدارة»", "Used by every “Contact management” button")}</small></span>
       <input name="number" dir="ltr" inputmode="tel" value="${esc(wa ? "+" + wa : "")}" required></label>
       <div class="formFoot"><button class="primary">${t("حفظ", "Save")}</button></div></form>`,
-    ) : "") +
+    ) +
+    blood.billingSection() : "") +
     section(
       t("الحساب", "Account"),
       `<div class="list"><div class="row static"><span class="avatar">${initials(me.name, me.email)}</span><span class="rowMain"><strong>${esc(me.name || "")}</strong><small dir="ltr">${esc(me.email)}</small></span>${pill(roles[me.role], "info")}</div>
@@ -623,6 +628,7 @@ const forms = {
   center: (id) => blood.centerSheet(id),
   product: (id) => blood.productSheet(id),
   pay: (id) => blood.paySheet(id),
+  clientPay: (id) => blood.clientPaySheet(id),
   config: (_, el) => blood.configSheet(el.dataset.group, el.dataset.item),
 };
 const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id) };
@@ -654,7 +660,7 @@ const teamNav = {
     ["settings", Settings, t("الإعدادات", "Settings")],
   ],
   finance: [
-    ["finance", Wallet, t("الحسابات", "Finance"), () => state.data.payments.filter((p) => p.status === "pending").length],
+    ["finance", Wallet, t("الحسابات", "Finance"), () => [...state.data.payments, ...state.data.clients.payments].filter((p) => p.status === "pending").length],
     ["requests", Droplet, t("الطلبات", "Requests")],
     ["settings", Settings, t("الإعدادات", "Settings")],
   ],
@@ -905,6 +911,10 @@ const done = {
   pay: t("أُرسلت الدفعة للمراجعة", "Payment sent for review"),
   approve: t("تم اعتماد الدفعة وترحيلها", "Payment approved and posted"),
   reject: t("تم رفض الدفعة", "Payment rejected"),
+  billing: t("تم حفظ الرسوم وطرق الدفع", "Fee and payment methods saved"),
+  clientPay: t("أُرسل المبلغ للمراجعة", "Payment sent for review"),
+  clientApprove: t("تم اعتماد دفعة العميل", "Client payment approved"),
+  clientReject: t("تم رفض دفعة العميل", "Client payment rejected"),
 };
 async function act(name, payload, control) {
   if (control) control.disabled = true;

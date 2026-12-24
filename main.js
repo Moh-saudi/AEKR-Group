@@ -8,6 +8,7 @@ import { home, stopSlides, bindContact } from "./home.js";
 import { Capacitor, CapacitorHttp } from "@capacitor/core";
 import "./portal.css";
 import "./finish.css";
+import { payBox, findForm } from "./client-pay.js";
 import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
 import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
 import { enterStep } from "./app.js";
@@ -203,7 +204,7 @@ function profile() {
     : `<a href="#login">${tr("تسجيل الدخول")}</a>`;
 }
 function login(signup = false) {
-  return `<div class="auth"><div><h1>${signup ? `${tr("إنشاء حساب")}` : `${tr("تسجيل الدخول")}`}</h1>${form(signup ? "register" : "login", signup ? identity : input("email", `${tr("البريد الإلكتروني")}`, "email") + pass, signup ? `${tr("إنشاء حساب")}` : `${tr("دخول")}`)}<a href="#${signup ? "login" : "signup"}">${signup ? `${tr("عندي حساب بالفعل")}` : `${tr("مستخدم جديد؟ إنشاء حساب")}`}</a></div></div>`;
+  return `<div class="auth"><div><h1>${signup ? `${tr("إنشاء حساب")}` : `${tr("تسجيل الدخول")}`}</h1>${form(signup ? "register" : "login", signup ? identity : input("email", `${tr("البريد الإلكتروني")}`, "email") + pass, signup ? `${tr("إنشاء حساب")}` : `${tr("دخول")}`)}<a href="#${signup ? "login" : "signup"}">${signup ? `${tr("عندي حساب بالفعل")}` : `${tr("مستخدم جديد؟ إنشاء حساب")}`}</a> <a href="#find">${sayBlood("متابعة طلب دم برقم الطلب", "Track a blood request by number")}</a></div></div>`;
 }
 const auditLabels = {
   config: ["إعدادات الطلب", "Request settings"],
@@ -566,7 +567,7 @@ ${c.docs.length ? `<small>${t("صورة JPG أو PNG أو ملف PDF. حتى ٣ 
 <div class="intakeStep" hidden>${options("requester", coreName("requester"), { self: t("المريض", "Patient"), family: t("من الأسرة", "Family member") })}${field("relationship")}${field("contactName")}
 <label>${esc(coreName("phone"))} *<input type="tel" dir="ltr" autocomplete="tel" name="phone" maxlength="32" required></label>${field("backup")}
 <label class="permission"><input type="checkbox" name="consent" value="yes">${t("أوافق على المتابعة عبر واتساب.", "I agree to WhatsApp follow-up.")}</label></div>
-<div class="intakeStep" hidden><div class="recap"></div><label class="permission"><input type="checkbox" name="privacy" value="yes" required>${t("أؤكد أنني مخوّل بتقديم البيانات وأوافق على حفظها ومراجعة الإدارة والمنسّق للمستندات ومشاركة تفاصيل التنسيق اللازمة مع المركز.", "I am authorized to submit these details and agree to storage, document review by administrators and coordinators, and sharing necessary coordination details with the center.")}</label></div>
+<div class="intakeStep" hidden><div class="recap"></div>${db.fee ? `<p class="feeNote">${t(`رسوم التنسيق ${(db.fee / 100).toLocaleString("ar-EG")} ج.م، تُدفع بعد موافقة المركز فقط.`, `Coordination fee: ${(db.fee / 100).toLocaleString("en-EG")} EGP, paid only after a center accepts.`)}</p>` : ""}<label class="permission"><input type="checkbox" name="privacy" value="yes" required>${t("أؤكد أنني مخوّل بتقديم البيانات وأوافق على حفظها ومراجعة الإدارة والمنسّق للمستندات ومشاركة تفاصيل التنسيق اللازمة مع المركز.", "I am authorized to submit these details and agree to storage, document review by administrators and coordinators, and sharing necessary coordination details with the center.")}</label></div>
 <div class="stepNav"><button type="button" data-back hidden>${t("السابق", "Back")}</button><button type="submit" ${db.products.some((p) => p.active) ? "" : "disabled"}>${tr("التالي")}</button></div></form></div>`;
 }
 function condition(f) {
@@ -842,12 +843,16 @@ function followup(o) {
  <a dir="ltr" href="tel:+${o.phone}">+${o.phone}</a> · ${state[o.wa]}
  ${o.consent ? `<a target="_blank" rel="noreferrer" href="https://wa.me/${o.phone}?text=${encodeURIComponent(db.config.messages[0][o.lang].replaceAll("{ref}", "AK-" + o.id))}">WhatsApp ↗</a>` : ""}</div>`;
 }
+// The receipt key from this device, or the request number and phone it was found with.
+const receiptAuth = () =>
+  sessionStorage.receipt.startsWith("{") ? JSON.parse(sessionStorage.receipt) : { key: sessionStorage.receipt };
 function receiptView(r) {
   const t = sayBlood;
-  return `<div class="intake"><h1>${t("متابعة الطلب", "Track request")} <bdi>AK-${r.id}</bdi></h1>
+  return `<div class="intake receipt"><h1>${t("متابعة الطلب", "Track request")} <bdi>AK-${r.id}</bdi></h1>
  <p>${r.stage ? bi(stages[r.stage]) : r.unassigned && r.status === "waiting" ? unassigned() : statuses[r.status]}</p>
- <p>${t("احتفظ برقم الطلب. يمكنك متابعة حالته هنا خلال الجلسة أو التواصل مع الإدارة بالرقم المرجعي.", "Keep this reference. Check the status here during this session or contact management with the reference.")}</p>
- <div class="stepNav"><button id="refresh">${tr("تحديث")}</button><a class="cta" target="_blank" rel="noreferrer" href="https://wa.me/${r.number}?text=${encodeURIComponent(t("أود متابعة الطلب ", "Please check request ") + "AK-" + r.id)}">WhatsApp ↗</a><a href="#new">${tr("طلب تنسيق جديد")}</a></div></div>`;
+ <p>${t("احتفظ برقم الطلب. تقدر تتابعه في أي وقت من صفحة المتابعة برقم الطلب ورقم هاتفك.", "Keep this reference. You can return any time from the tracking page with this number and your phone.")}</p>
+ ${payBox(r.client, { t, esc })}
+ <div class="receiptNav"><button id="refresh">${tr("تحديث")}</button><a class="cta" target="_blank" rel="noreferrer" href="https://wa.me/${r.number}?text=${encodeURIComponent(t("أود متابعة الطلب ", "Please check request ") + "AK-" + r.id)}">WhatsApp ↗</a><a href="#find">${t("متابعة طلب آخر", "Track another request")}</a><a href="#new">${tr("طلب تنسيق جديد")}</a></div></div>`;
 }
 function caseRank(o) {
   return (
@@ -895,7 +900,7 @@ function orders(ops) {
         if (!ops || is("admin"))
           tools += action("cancel", `${tr("إلغاء الطلب")}`, o.id);
       }
-      return `<article data-priority="${esc(o.case?.priority.id || "")}" data-stage="${o.case?.stage || o.status}" data-status="${o.status}"><b dir="ltr">AK-${o.id}</b><strong>${esc(o.hospital)}</strong><span>${esc([productName(o), english ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ") || sayBlood("طلب سابق دون نوع مسجل", "Legacy request without a component"))}</span><b dir="ltr" class="bloodType">${esc(o.blood)}</b> ${o.units} ${o.case ? esc(productName(o.case.unit)) : tr("الوحدات")} ${o.bank ? " · " + bankName(o.bank) : ""}<em>${!o.bank && o.status === "waiting" ? unassigned() : statuses[o.status]}</em>${casePanel(o, ops)}${ops ? followup(o) : ""}<small>${time(o.created)}</small>${tools}</article>`;
+      return `<article data-priority="${esc(o.case?.priority.id || "")}" data-stage="${o.case?.stage || o.status}" data-status="${o.status}"><b dir="ltr">AK-${o.id}</b><strong>${esc(o.hospital)}</strong><span>${esc([productName(o), english ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ") || sayBlood("طلب سابق دون نوع مسجل", "Legacy request without a component"))}</span><b dir="ltr" class="bloodType">${esc(o.blood)}</b> ${o.units} ${o.case ? esc(productName(o.case.unit)) : tr("الوحدات")} ${o.bank ? " · " + bankName(o.bank) : ""}<em>${!o.bank && o.status === "waiting" ? unassigned() : statuses[o.status]}</em>${casePanel(o, ops)}${ops ? "" : payBox(o.client, { t: sayBlood, esc, id: o.id })}${ops ? followup(o) : ""}<small>${time(o.created)}</small>${tools}</article>`;
     })
     .join("");
   return (
@@ -1185,11 +1190,15 @@ async function render() {
       condition(main.querySelector("form"));
       return;
     }
+    if (p === "find" || (p === "receipt" && !sessionStorage.receipt)) {
+      main.innerHTML = findForm({ t: sayBlood, form, input });
+      return;
+    }
     if (
       (p === "receipt" || (p === "track" && !sessionStorage.aekrKey)) &&
       sessionStorage.receipt
     ) {
-      const r = await api("receipt", { key: sessionStorage.receipt });
+      const r = await api("receipt", receiptAuth());
       if (n === revision) main.innerHTML = receiptView(r);
       return;
     }
@@ -1264,6 +1273,20 @@ main.addEventListener("submit", async (e) => {
       sessionStorage.receipt = data.key;
       location.hash = "receipt";
       notify(tr("تم تسجيل الطلب") + " AK-" + result.id);
+      return;
+    }
+    if (act === "findOrder") {
+      const found = { ref: data.ref, phone: data.phone };
+      await api("receipt", found);
+      sessionStorage.receipt = JSON.stringify(found);
+      if (page() === "receipt") await render();
+      else location.hash = "receipt";
+      return;
+    }
+    if (act === "payFee") {
+      await api("client-pay", { ...(Number(id) ? { id } : receiptAuth()), method: data.method, reference: data.reference });
+      await render();
+      notify(data.method === "cash" ? sayBlood("تم تسجيل اختيارك", "Your choice is recorded") : sayBlood("وصلنا بلاغ الدفع وسنراجعه", "We received your payment details"));
       return;
     }
     if (act === "case" && data.kind === "file") await encodeFiles(f, data);

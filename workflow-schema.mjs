@@ -49,6 +49,9 @@ export const events = {
   pay: ["تسجيل دفعة", "Payment recorded"],
   approve: ["اعتماد دفعة", "Payment approved"],
   reject: ["رفض دفعة", "Payment rejected"],
+  clientPay: ["تسجيل دفعة العميل", "Client payment recorded"],
+  clientApprove: ["اعتماد دفعة العميل", "Client payment approved"],
+  clientReject: ["رفض دفعة العميل", "Client payment rejected"],
 };
 export const checks = {
   pending: ["بانتظار قرار المركز", "Pending center decision"],

@@ -251,6 +251,8 @@
   "المبلغ يتجاوز الرصيد المتاح أو يساوي صفرًا": "Amount exceeds the available balance or is zero",
   "مستحقات المركز": "Center payables",
   "ذمم المركز": "Center receivables",
+  "ذمم العملاء": "Client receivables",
+  "إنستاباي": "InstaPay",
   "الطلب تغيّر، حدّث الصفحة": "Request has changed. Refresh the page",
   "تكلفة التنسيق": "Coordination costs",
   "إيراد التنسيق": "Coordination revenue",

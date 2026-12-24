@@ -22,6 +22,9 @@ export function bloodTools(c) {
   };
   const payStatus = { pending: [t("قيد المراجعة", "Pending"), "warn"], approved: [t("معتمدة", "Approved"), "good"], rejected: [t("مرفوضة", "Rejected"), "bad"] };
   const methods = { نقدي: t("نقدي", "Cash"), "تحويل بنكي": t("تحويل بنكي", "Bank transfer"), "محفظة إلكترونية": t("محفظة إلكترونية", "Mobile wallet") };
+  const clientWays = { instapay: t("إنستاباي", "InstaPay"), wallet: t("محفظة إلكترونية", "Mobile wallet"), cash: t("نقدي", "Cash") };
+  const clientState = (k) =>
+    k.paid >= k.fee ? [t("مدفوعة", "Paid"), "good"] : k.pending ? [t("بانتظار المراجعة", "To review"), "warn"] : !k.due ? [t("بعد موافقة المركز", "After acceptance"), "mute"] : k.method === "cash" ? [t("اختار النقدي", "Chose cash"), "info"] : [t("لم تُدفع", "Unpaid"), "bad"];
   const bankName = (id) => state.data.banks.find((b) => b.id === id)?.name || "";
   const unassigned = (o) => !o.bank && o.status === "waiting";
   const statusPill = (o) =>
@@ -73,6 +76,13 @@ export function bloodTools(c) {
         ${fact(t("المتبرعون", "Donors"), o.donors === -1 ? t("غير معلوم", "Unknown") : o.donors ? t("معه متبرعون", "Has donors") : t("دون متبرعين", "No donors"))}</dl>
         <div class="sheetActions"><a class="secondary" dir="ltr" href="tel:+${esc(o.phone)}">${icon(I.Phone, 17)} +${esc(o.phone)}</a>
         ${o.consent ? `<a class="secondary" target="_blank" rel="noreferrer" href="https://wa.me/${esc(o.phone)}?text=${encodeURIComponent(msg)}">WhatsApp ↗</a>` : ""}</div>`;
+    }
+    if (o.client) {
+      const k = o.client,
+        wa = t(`طلبك AK-${o.id} وافق عليه المركز. رسوم التنسيق ${money(k.remaining)} ج.م. للدفع افتح ${location.origin}/#find واكتب رقم الطلب ورقم هاتفك.`, `A center accepted your request AK-${o.id}. The coordination fee is EGP ${money(k.remaining)}. To pay, open ${location.origin}/#find and enter the request number and your phone.`);
+      html += `<h3 class="sheetHead3">${t("رسوم العميل", "Client fee")}</h3><dl class="facts"><div><dt>${t("رسوم التنسيق", "Coordination fee")}</dt><dd>${money(k.fee)} ${t("ج.م", "EGP")} ${pill(...clientState(k))}</dd></div></dl>`;
+      if (k.due && k.remaining > 0 && is("admin", "coordinator"))
+        html += `<div class="sheetActions">${o.consent && o.phone ? `<a class="secondary" target="_blank" rel="noreferrer" href="https://wa.me/${esc(o.phone)}?text=${encodeURIComponent(wa)}">${t("إرسال رابط الدفع واتساب", "Send payment link")} ↗</a>` : ""}<button class="secondary" data-sheet="clientPay" data-id="${o.id}">${t("تسجيل مبلغ مستلم", "Record a payment")}</button></div>`;
     }
     if (x?.sampleInfo?.length) {
       const yes = { yes: t("نعم", "Yes"), no: t("لا", "No"), unknown: t("غير معلوم", "Unknown") };
@@ -246,17 +256,60 @@ export function bloodTools(c) {
         return { ...o, due: o.fee - sum("approved"), pending: sum("pending") };
       });
   }
+  const due = (oid) => state.data.clients?.orders.find((o) => o.id === oid) || state.data.orders.find((o) => o.id === oid)?.client;
+  function clientPaySheet(id) {
+    const k = due(id);
+    if (!k) return "";
+    return sheetForm(
+      "clientPay",
+      `${t("مبلغ من العميل", "Client payment")} · <bdi dir="ltr">AK-${id}</bdi>`,
+      field("amount", t("المبلغ بالجنيه", "Amount (EGP)"), `type="number" min="0.01" max="${pounds(k.remaining)}" step=".01" required dir="ltr" value="${pounds(k.remaining)}"`) +
+        select("method", t("الطريقة", "Method"), clientWays, "cash") +
+        field("ref", t("رقم الإيصال أو العملية", "Receipt or reference number"), 'required maxlength=64 dir="ltr"'),
+      t("إرسال للمراجعة", "Send for review"),
+      { id, note: t("يعتمد المبلغ حساب آخر غير الذي سجله.", "Someone other than the recorder approves it.") },
+    );
+  }
+  function clientSection() {
+    const { orders, payments, ledger } = state.data.clients;
+    const review = payments.map((p) => `<div class="row static payRow"><span class="avatar soft">${icon(I.Receipt, 17)}</span>
+        <span class="rowMain"><strong><bdi dir="ltr">AK-${p.oid}</bdi> · ${money(p.amount)} ${t("ج.م", "EGP")}</strong>
+        <small>${clientWays[p.method]} · <bdi dir="ltr">${esc(p.ref)}</bdi> · ${esc(p.author_name || t("أرسلها العميل", "Sent by the client"))} · ${when(p.created)}</small></span>
+        ${pill(...(payStatus[p.status] || [esc(p.status), "mute"]))}
+        ${p.status === "pending" ? (p.author === state.me.id ? `<small class="muted">${t("بانتظار مراجعة حساب آخر", "Needs another reviewer")}</small>` : `<button class="textButton" data-act="clientApprove" data-id="${p.id}" data-confirm="${t("هل وصل المبلغ فعلًا؟ سيتم اعتماده وترحيله.", "Has the money arrived? It will be approved and posted.")}">${t("اعتماد", "Approve")}</button><button class="textButton danger" data-act="clientReject" data-id="${p.id}" data-confirm="${t("رفض هذه الدفعة؟", "Reject this payment?")}">${t("رفض", "Reject")}</button>`) : ""}</div>`);
+    const open = orders.filter((o) => o.remaining > 0).map((o) => `<div class="row static payRow"><span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${money(o.remaining)} ${t("ج.م", "EGP")}</strong><small>${when(o.created)}</small></span>${pill(...clientState(o))}<button class="textButton" data-sheet="clientPay" data-id="${o.id}">${t("تسجيل مبلغ", "Record")}</button></div>`);
+    const entries = ledger.map((l) => `<li>#${l.id} · <bdi dir="ltr">AK-${l.oid}</bdi> · ${when(l.created)} · ${t("مدين", "Dr")} ${esc(c.tr(l.debit))} · ${t("دائن", "Cr")} ${esc(c.tr(l.credit))} · <b>${money(l.amount)}</b></li>`).join("");
+    return (
+      c.section(t("مدفوعات العملاء", "Client payments"), list(review, empty(I.Receipt, t("لا توجد مدفوعات عملاء بعد", "No client payments yet")))) +
+      (open.length ? c.section(t("رسوم لم تُحصّل", "Fees to collect"), list(open, "")) : "") +
+      (entries ? `<details class="statement"><summary><strong>${t("قيود رسوم العملاء", "Client fee ledger")}</strong></summary><ol class="ledger">${entries}</ol></details>` : "")
+    );
+  }
+  function billingSection() {
+    const b = state.data.billing;
+    return c.section(
+      t("رسوم التنسيق وطرق الدفع", "Coordination fee and payment methods"),
+      `<form class="list form sheetForm billing" data-form="billing">` +
+        field("fee", t("رسوم التنسيق بالجنيه", "Coordination fee (EGP)"), `type="number" min="0" step=".01" max="9999999" required dir="ltr" value="${pounds(b.fee)}"`, t("صفر يوقف الدفع. السعر الجديد يسري على الطلبات الجديدة فقط.", "Zero turns payment off. A new price applies to new requests only.")) +
+        field("instapay", t("عنوان إنستاباي", "InstaPay address"), `maxlength="80" dir="ltr" placeholder="name@instapay" value="${esc(b.instapay)}"`) +
+        field("wallet", t("رقم المحفظة الإلكترونية", "Mobile wallet number"), `maxlength="32" inputmode="tel" dir="ltr" value="${b.wallet ? "+" + esc(b.wallet) : ""}"`) +
+        field("cash", t("تعليمات الدفع النقدي", "Cash instructions"), `maxlength="200" value="${esc(b.cash)}"`, t("مثال: مكان ومواعيد الدفع. اترك أي طريقة فارغة لإخفائها عن العميل.", "For example, where and when to pay. Leave a method blank to hide it.")) +
+        `<p class="formError" role="alert"></p><div class="formFoot"><button class="primary">${t("حفظ", "Save")}</button></div></form>`,
+    );
+  }
   function financePage() {
+    const clients = state.data.clients.orders;
     const orders = ledgerOrders(),
       total = (arr, k) => arr.reduce((s, o) => s + o[k], 0);
     const tiles = [
-      [I.ArrowDownLeft, t("مستحق للشركة", "Owed to the company"), total(orders.filter((o) => o.direction === "in"), "due"), ""],
+      [I.Receipt, t("مستحق من العملاء", "Owed by clients"), clients.reduce((s, o) => s + o.fee - o.paid, 0), ""],
+      [I.ArrowDownLeft, t("مستحق من المراكز", "Owed by centers"), total(orders.filter((o) => o.direction === "in"), "due"), ""],
       [I.ArrowUpRight, t("مستحق للمراكز", "Owed to centers"), total(orders.filter((o) => o.direction === "out"), "due"), ""],
-      [I.Clock, t("دفعات قيد المراجعة", "Payments in review"), total(orders, "pending"), "warn"],
+      [I.Clock, t("دفعات قيد المراجعة", "Payments in review"), total(orders, "pending") + total(clients, "pending"), "warn"],
     ]
       .map(([Ic, l, n, tone]) => `<div class="tile ${tone}"><span class="tileIcon">${icon(Ic, 20)}</span><strong>${money(n)}</strong><span>${l} · ${t("ج.م", "EGP")}</span></div>`)
       .join("");
-    const closable = orders.filter((o) => !o.due && (o.case?.stage || o.stage) === "done");
+    const closable = orders.filter((o) => !o.due && !(due(o.id) && due(o.id).paid < due(o.id).fee) && (o.case?.stage || o.stage) === "done");
     const payments = state.data.payments.map((p) => {
       const o = orders.find((x) => x.id === p.oid) || {};
       const mine = p.author === state.me.id;
@@ -285,11 +338,12 @@ export function bloodTools(c) {
       .join("");
     return (
       c.largeTitle(t("الحسابات", "Finance"), t("بالجنيه المصري · تُرحَّل الدفعات بعد اعتمادها من حساب آخر", "In EGP · payments post after another account approves them"), `<button class="pillButton" data-print>${icon(I.Printer, 15)} ${t("طباعة الكشف", "Print statement")}</button>`) +
-      `<div class="tiles three">${tiles}</div>` +
+      `<div class="tiles">${tiles}</div>` +
       (closable.length
         ? c.section(t("طلبات جاهزة للإغلاق", "Ready to close"), list(closable.map((o) => `<div class="row static"><span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${esc(o.hospital || bankName(o.bank))}</strong><small>${t("تم السداد بالكامل", "Fully settled")}</small></span>${inlineForm("case", hidden("kind", "closed"), t("إغلاق الطلب", "Close request"), { id: o.id, version: o.version, tone: "textButton" })}</div>`), ""))
         : "") +
-      c.section(t("مراجعة الدفعات", "Payment review"), list(payments, empty(I.Receipt, t("لا توجد دفعات بعد", "No payments yet")))) +
+      clientSection() +
+      c.section(t("تسويات المراكز", "Center settlements"), list(payments, empty(I.Receipt, t("لا توجد دفعات بعد", "No payments yet")))) +
       c.section(t("كشوف المراكز", "Center statements"), statements || empty(I.Hospital, t("لا توجد طلبات مكتملة بعد", "No completed requests yet")))
     );
   }
@@ -308,5 +362,5 @@ export function bloodTools(c) {
     );
   }
 
-  return { orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, statusPill };
+  return { orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
 }

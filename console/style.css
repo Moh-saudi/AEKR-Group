@@ -497,3 +497,11 @@ button:disabled { opacity: 0.5; pointer-events: none; }
 
 /* English sub-lines (emails, English names) stay on the reading edge in Arabic rows. */
 [dir="rtl"] .rowMain [dir="ltr"] { text-align: right; }
+.form.billing { margin-top: 0; padding: 18px 16px 4px; }
+.form.billing .formFoot { padding-inline: 0; }
+@media (max-width: 640px) {
+  /* Payment rows carry actions: let them wrap under the details instead of squeezing the text. */
+  .payRow { flex-wrap: wrap; }
+  .payRow .rowMain { flex: 1 1 70%; }
+  .payRow .rowMain strong, .payRow .rowMain small { white-space: normal; }
+}

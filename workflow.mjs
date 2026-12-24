@@ -1,6 +1,6 @@
 import { initial, checks, labels } from "./workflow-schema.mjs";
 import { randomUUID } from "node:crypto";
-export function workflow({ one, run, all, db, check, str, log }) {
+export function workflow({ one, run, all, db, check, str, log, clientSettled }) {
   db.exec(`CREATE TABLE IF NOT EXISTS cases(oid INTEGER PRIMARY KEY REFERENCES orders,info TEXT,stage TEXT,verification TEXT DEFAULT 'pending');
  CREATE TABLE IF NOT EXISTS case_events(id INTEGER PRIMARY KEY,oid INTEGER REFERENCES orders,actor INTEGER,kind TEXT,note TEXT,created TEXT DEFAULT CURRENT_TIMESTAMP);
  CREATE TABLE IF NOT EXISTS case_files(id INTEGER PRIMARY KEY,oid INTEGER REFERENCES orders,label TEXT,mime TEXT,content BLOB);`);
@@ -239,6 +239,7 @@ export function workflow({ one, run, all, db, check, str, log }) {
           ? "verified"
           : "technical";
       } else if (k === "closed") {
+        check(clientSettled(o), "رسوم العميل لم تُسدد بالكامل / The client fee is not settled");
         check(
           ["admin", "finance"].includes(u.role) &&
             o.status === "done" &&
