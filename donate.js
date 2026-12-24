@@ -14,7 +14,7 @@ export function donateForm({ t, esc, ref = "" }) {
   ${pick("rh", t("العامل الريسوسي", "Rh factor"), [["+", t("موجب +", "Positive +")], ["-", t("سالب −", "Negative −")], ["?", unknown]])}</div>
   <label>${t("المدينة", "City")}<input name="city" required maxlength="90" autocomplete="address-level2"></label>
   <label>${t("تاريخ آخر تبرع (اختياري)", "Last donation date (optional)")}<input name="last" type="date" min="1940-01-01" max="${today}"></label>
-  ${ref ? `<input type="hidden" name="ref" value="${esc(ref)}">` : `<label>${t("رقم طلب معين (اختياري)", "A specific request number (optional)")}<input name="ref" dir="ltr" maxlength="20" placeholder="AK-12" autocomplete="off"></label>`}
+  ${ref ? `<input type="hidden" name="ref" value="${esc(ref)}">` : `<label class="wide">${t("رقم طلب معين (اختياري)", "A specific request number (optional)")}<input name="ref" dir="ltr" maxlength="20" placeholder="AK-12" autocomplete="off"></label>`}
   <label class="tick"><input type="checkbox" name="adult" value="yes" required><span>${t("أتممت 18 سنة.", "I am 18 or older.")}</span></label>
   <label class="tick"><input type="checkbox" name="consent" value="yes" required><span>${t("أوافق على حفظ بياناتي والتواصل معي بشأن التبرع، ومشاركة اسمي وهاتفي وفصيلتي مع مركز الدم الذي سأتبرع فيه.", "I agree to my details being stored, to being contacted about donating, and to my name, phone and blood type being shared with the center where I donate.")}</span></label>
   <p class="small">${t("المركز هو من يقرر أهلية التبرع بعد الكشف. ويمكنك طلب إيقاف التواصل في أي وقت.", "The center decides eligibility after its own check. You can ask us to stop contacting you at any time.")}</p>

@@ -21,7 +21,7 @@ export const hidden = (name, value) => `<input type="hidden" name="${name}" valu
 export function sheetForm(act, title, body, submit, { id = 0, version = "", note = "", reopen = "", danger = false } = {}) {
   return `<h2 id="sheetTitle">${title}</h2>${note ? `<p class="sheetNote">${note}</p>` : ""}
     <form class="sheetForm" data-form="${act}" data-id="${id}" data-version="${esc(version)}"${reopen ? ` data-reopen="${reopen}"` : ""}>${body}
-    <p class="formError" role="alert"></p><div class="sheetActions"><button class="${danger ? "destructiveButton" : "primary"}">${submit}</button></div></form>`;
+    <div class="formEnd"><p class="formError" role="alert"></p><div class="sheetActions"><button class="${danger ? "destructiveButton" : "primary"}">${submit}</button></div></div></form>`;
 }
 // A compact form inside a detail sheet (one action, a few fields).
 export function inlineForm(act, body, submit, { id = 0, version = "", reopen = "", tone = "secondary", confirm = "" } = {}) {

@@ -18,6 +18,7 @@ import {
   Pause,
   Play,
   ArrowLeft,
+  X,
 } from "lucide";
 
 import "./home.css";
@@ -46,14 +47,20 @@ export const waIcon =
   '<img class="waIcon" src="/social/whatsapp.svg" alt="" width="26" height="26">';
 const channel = document.createElement("dialog");
 channel.className = "channels";
-channel.innerHTML = `<button class="close">${tr("إغلاق")}</button><h2></h2><div class="contact"></div>
+channel.setAttribute("aria-labelledby", "channelTitle");
+channel.innerHTML = `<div class="callHead"><h2 id="channelTitle" tabindex="-1" autofocus></h2><button type="button" class="close" aria-label="${tr("إغلاق")}">${icon(X)}</button></div>
+<div class="callBody"><div class="contact"></div>
 <form class="callback" novalidate><p>${english ? "Or leave your details and we will call you." : "أو اترك بياناتك ونتصل بك."}</p>
 <label>${english ? "Name" : "الاسم"}<input name="name" autocomplete="name" maxlength="90" required></label>
 <label>${english ? "Phone" : "رقم الهاتف"}<input name="phone" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" maxlength="32" required></label>
-<label>${english ? "Your request (optional)" : "طلبك (اختياري)"}<textarea name="message" rows="3" maxlength="1000"></textarea></label>
-<p class="formNote" role="status"></p><button class="send">${english ? "Request a call" : "اطلب اتصال"}</button></form>`;
+<label class="wide">${english ? "Your request (optional)" : "طلبك (اختياري)"}<textarea name="message" rows="3" maxlength="1000"></textarea></label>
+<div class="callFoot"><p class="formNote" role="status"></p><button class="send">${english ? "Request a call" : "اطلب اتصال"}</button></div></form></div>`;
 document.body.append(channel);
-channel.querySelector("button").onclick = () => channel.close();
+channel.querySelector(".close").onclick = () => channel.close();
+// A press that starts and ends on the dimmed page closes the dialog.
+let pressedOutside = false;
+channel.addEventListener("pointerdown", (e) => (pressedOutside = e.target === channel));
+channel.addEventListener("click", (e) => pressedOutside && e.target === channel && channel.close());
 export function bindContact(fetchNumber, send) {
   const callback = channel.querySelector(".callback");
   callback.addEventListener("submit", async (e) => {
@@ -107,6 +114,7 @@ export function bindContact(fetchNumber, send) {
       encodeURIComponent(`${tr("مرحبًا، أرغب في الاستفسار عن")} ` + topic);
     const label = waIcon + `${tr("تواصل عبر واتساب")}`;
     channel.querySelector(".contact").innerHTML =
+      `<p>${english ? "The fastest way to reach us" : "أسرع طريقة للتواصل معنا"}</p>` +
       (valid
         ? '<a class="waLink" target="_blank" rel="noopener noreferrer" href="' +
           url +

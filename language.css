@@ -72,11 +72,6 @@ html[lang="en"] .workspace button {
   margin-right: 0;
   margin-left: auto;
 }
-html[lang="en"] .portal .auth {
-  background:
-    linear-gradient(90deg, #eaf5fc 45%, transparent),
-    url(/photos/tracking.webp) right center/65% auto no-repeat;
-}
 html[lang="en"] .hero .scene u {
   margin-inline: 0;
 }
@@ -108,9 +103,6 @@ html[lang="en"] .scene .tag:before {
   }
   html[lang="en"] .story.energy .cover > img {
     mask-image: linear-gradient(black 68%, transparent);
-  }
-  html[lang="en"] .portal .auth {
-    background: #eaf5fc;
   }
   html[lang="en"] #services .groups strong {
     font-size: 14px;

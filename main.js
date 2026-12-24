@@ -14,6 +14,7 @@ import {partnerPanel, prepareLogo, logoPreview} from "./partners.js";
 import {testimonialPanel, preparePhoto, photoPreview} from "./testimonials.js";
 import { enterStep } from "./app.js";
 import { userDirectory, applyUserFilter, bindUserDirectory } from "./users.js";
+import "./forms.css";
 localStorage.removeItem("aekrDemo");
 bindContact(() => api("whatsapp"), (d) => api("inquire", d));
 document.addEventListener("change", logoPreview);
@@ -205,7 +206,7 @@ function profile() {
     : `<a href="#login">${tr("تسجيل الدخول")}</a>`;
 }
 function login(signup = false) {
-  return `<div class="auth"><div><h1>${signup ? `${tr("إنشاء حساب")}` : `${tr("تسجيل الدخول")}`}</h1>${form(signup ? "register" : "login", signup ? identity : input("email", `${tr("البريد الإلكتروني")}`, "email") + pass, signup ? `${tr("إنشاء حساب")}` : `${tr("دخول")}`)}<a href="#${signup ? "login" : "signup"}">${signup ? `${tr("عندي حساب بالفعل")}` : `${tr("مستخدم جديد؟ إنشاء حساب")}`}</a> <a href="#find">${sayBlood("متابعة طلب دم برقم الطلب", "Track a blood request by number")}</a></div></div>`;
+  return `<div class="auth"><div><h1>${signup ? `${tr("إنشاء حساب")}` : `${tr("تسجيل الدخول")}`}</h1>${form(signup ? "register" : "login", signup ? identity : input("email", `${tr("البريد الإلكتروني")}`, "email") + pass, signup ? `${tr("إنشاء حساب")}` : `${tr("دخول")}`)}<div class="authLinks"><a href="#${signup ? "login" : "signup"}">${signup ? `${tr("عندي حساب بالفعل")}` : `${tr("مستخدم جديد؟ إنشاء حساب")}`}</a> <a href="#find">${sayBlood("متابعة طلب دم برقم الطلب", "Track a blood request by number")}</a></div></div></div>`;
 }
 const auditLabels = {
   config: ["إعدادات الطلب", "Request settings"],

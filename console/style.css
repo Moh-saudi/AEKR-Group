@@ -509,3 +509,19 @@ button:disabled { opacity: 0.5; pointer-events: none; }
 .sheet .payRow { flex-wrap: wrap; }
 .sheet .payRow .rowMain { flex: 1 1 70%; }
 .sheet .payRow .rowMain strong, .sheet .payRow .rowMain small { white-space: normal; }
+/* Forms in sheets: two columns when there is room, and the save button always in reach. */
+.field select {
+  appearance: none; -webkit-appearance: none; padding-inline-end: 42px; text-overflow: ellipsis;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23808b96' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 13px center;
+}
+[dir="rtl"] .field select { background-position: left 13px center; }
+.sheet .formEnd { position: sticky; bottom: -24px; z-index: 2; display: grid; gap: 8px; padding: 10px 0 14px; background: var(--surface); }
+.sheet .formEnd .sheetActions { margin: 0; }
+.sheetForm > .textButton { display: inline-flex; align-items: center; justify-self: start; gap: 6px; }
+.sheet .formEnd button { min-height: 50px; }
+@media (min-width: 900px) {
+  .sheet { width: min(600px, calc(100vw - 24px)); }
+  .sheet .sheetForm { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px 14px; }
+  .sheet .sheetForm > :not(.field), .sheet .sheetForm > .field:has(textarea, [type="file"]) { grid-column: 1 / -1; }
+}
