@@ -79,12 +79,14 @@ export function workflow({ one, run, all, db, check, str, log, clientSettled }) 
             ? "image/png"
             : null;
     check(mime && buf.length <= 3145728, "ملف غير صالح / Invalid attachment");
-    run(
-      "INSERT INTO case_files(oid,label,mime,content) VALUES(?,?,?,?)",
-      id,
-      JSON.stringify(label),
-      mime,
-      buf,
+    return Number(
+      run(
+        "INSERT INTO case_files(oid,label,mime,content) VALUES(?,?,?,?)",
+        id,
+        JSON.stringify(label),
+        mime,
+        buf,
+      ).lastInsertRowid,
     );
   }
   function save(id, d, actor) {
@@ -279,5 +281,5 @@ export function workflow({ one, run, all, db, check, str, log, clientSettled }) 
             : "",
     );
   }
-  return { config, edit, save, read, event, change };
+  return { config, edit, save, read, event, change, attach: file };
 }

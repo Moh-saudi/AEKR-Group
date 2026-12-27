@@ -147,7 +147,7 @@ async function handle(r, env) {
       return new Response(null, {
         status: 303,
         headers: {
-          Location: url.searchParams.get("next") === "new" ? "/#new" : "/",
+          Location: { new: "/#new", app: "/app" }[url.searchParams.get("next")] || "/",
           "Set-Cookie":
             "__Host-aekr=" +
             code +
@@ -171,6 +171,7 @@ async function handle(r, env) {
         url.pathname === "/unlock" && r.method === "POST"
           ? "invalid"
           : url.searchParams.get("access") === "blocked" ? "blocked" : null,
+        url.pathname.startsWith("/app") || url.searchParams.get("next") === "app",
       ),
       { status: 401, headers: { "Content-Type": "text/html;charset=utf-8" } },
     );

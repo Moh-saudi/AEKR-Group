@@ -52,7 +52,7 @@ export function createApp({ folder = join(homedir(), ".aekr") } = {}) {
     },
     (req, res, next) =>
       express.json({
-        limit: ["/intake", "/action"].includes(req.path) ? "9mb" : "32kb",
+        limit: ["/intake", "/action", "/chat"].includes(req.path) ? "9mb" : "32kb",
       })(req, res, next),
   );
   app.use(
@@ -63,10 +63,10 @@ export function createApp({ folder = join(homedir(), ".aekr") } = {}) {
       message: { error: "حاول بعد دقيقة" },
     }),
   );
-  registerAPI(app, db, () =>
+  registerAPI(app, db, (perMinute = 12) =>
     rateLimit({
       windowMs: 60000,
-      limit: 12,
+      limit: perMinute,
       keyGenerator: (req) =>
         req.me?.active ? "user:" + req.me.id : ipKeyGenerator(req.ip),
       message: { error: "حاول بعد دقيقة" },

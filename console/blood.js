@@ -1,7 +1,7 @@
 // Blood coordination, centers, components, request settings and finance —
 // the operational tools that used to live only in the old portal.
 import { labels, checks, events, stages } from "../workflow-schema.mjs";
-import { esc, field, select, hidden, sheetForm, inlineForm } from "./forms.js";
+import { esc, field, area, select, hidden, sheetForm, inlineForm } from "./forms.js";
 
 export function bloodTools(c) {
   const { state, t, en, num, when, icon, pill, list, empty, I } = c;
@@ -117,6 +117,15 @@ export function bloodTools(c) {
     return `<h3 class="sheetHead3">${t("المتبرعون للطلب", "Donors for this request")}</h3>${list(rows, "")}${open ? `<div class="sheetActions"><button class="secondary" data-sheet="donorMatch" data-id="${o.id}">${icon(I.Plus, 17)} ${t("ترشيح متبرع من القائمة", "Link a donor from the list")}</button></div>` : ""}`;
   }
 
+  /* ---------- chat with the client's app ---------- */
+  const unanswered = (o) => o.chat?.length > 0 && !o.chat.at(-1).staff && !["done", "cancelled"].includes(o.status);
+  function orderChat(o, reopen) {
+    if (!o.chat || !o.phone) return "";
+    const rows = o.chat.map((m) => `<li class="${m.staff ? "mine" : ""}"><p>${m.file ? `<b>${t("مرفق، ستجده في المستندات", "Attachment, listed under Documents")}</b>` : ""}${esc(m.body)}</p><small>${m.staff ? t("المنسق", "Coordinator") : t("العميل", "Customer")} · ${when(m.created)}</small></li>`).join("");
+    const open = o.status !== "cancelled" && o.case?.stage !== "closed";
+    return `<h3 class="sheetHead3">${t("محادثة العميل في التطبيق", "Chat with the client’s app")}</h3>${rows ? `<ol class="chat">${rows}</ol>` : `<p class="note">${t("لا توجد رسائل. ردك يظهر للعميل في التطبيق.", "No messages yet. Your reply appears in the client’s app.")}</p>`}${open ? `<div class="actionStack">${inlineForm("chat", area("text", t("رسالة للعميل", "Message to the client"), 'required maxlength="1000" rows="2"'), t("إرسال", "Send"), { id: o.id, reopen })}</div>` : ""}`;
+  }
+
   /* ---------- requests ---------- */
   function orderRow(o) {
     const product = [name(o), en ? o.variant_en : o.variant_ar].filter(Boolean).join(" · ");
@@ -124,11 +133,11 @@ export function bloodTools(c) {
       <span class="avatar blood">${esc(o.blood || "—")}</span>
       <span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${esc(o.hospital || "—")}</strong>
         <small>${esc(product || t("طلب دون نوع مسجل", "No component recorded"))}${o.units ? ` · ${num(o.units)} ${esc(name(o.case?.unit) || t("وحدة", "units"))}` : ""}${o.case?.priority ? ` · ${esc(name(o.case.priority))}` : ""} · ${when(o.created)}</small></span>
-      ${statusPill(o)}<span class="disclosure">${icon(c.forward, 18)}</span></button>`;
+      ${unanswered(o) ? pill(t("رسالة جديدة", "New message"), "bad") : ""}${statusPill(o)}<span class="disclosure">${icon(c.forward, 18)}</span></button>`;
   }
   function ordersTab() {
     const f = state.ui.orders || "open";
-    const all = [...state.data.orders].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+    const all = [...state.data.orders].sort((a, b) => unanswered(b) - unanswered(a) || rank(a) - rank(b) || a.id - b.id);
     const rows = all.filter((o) => (f === "all" ? true : f === "open" ? !["done", "cancelled"].includes(o.status) : ["done", "cancelled"].includes(o.status)));
     const waiting = is("admin", "coordinator") ? all.filter(unassigned).length : 0;
     return (
@@ -188,6 +197,7 @@ export function bloodTools(c) {
       if (x.docs?.length && x.stage !== "closed")
         html += inlineForm("case", hidden("kind", "file") + select("document", t("نوع المستند", "Document"), Object.fromEntries(x.docs.map((d) => [d.id, name(d)]))) + field("file", t("صورة أو PDF", "Image or PDF"), 'type="file" accept="image/jpeg,image/png,application/pdf" required'), t("رفع", "Upload"), { id: o.id, version: v, reopen });
     }
+    html += orderChat(o, reopen);
     html += orderDonors(o);
     // Actions, following the same rules as the server.
     const acts = [];
@@ -203,7 +213,7 @@ export function bloodTools(c) {
     if (x && x.stage !== "closed") {
       if (ops && ["received", "missing", "declined", "reviewed"].includes(x.stage)) {
         if (x.stage !== "reviewed") acts.push(inlineForm("case", hidden("kind", "reviewed"), t("اعتماد مراجعة المنسق", "Confirm coordinator review"), { id: o.id, version: v, reopen, tone: "primary" }));
-        acts.push(inlineForm("case", hidden("kind", "missing") + field("note", t("البيانات الناقصة", "Missing details"), "required maxlength=128"), t("طلب استكمال", "Ask for missing details"), { id: o.id, version: v, reopen }));
+        acts.push(inlineForm("case", hidden("kind", "missing") + field("note", t("البيانات الناقصة", "Missing details"), "required maxlength=128", t("تظهر للعميل في التطبيق", "Shown to the client in the app")), t("طلب استكمال", "Ask for missing details"), { id: o.id, version: v, reopen }));
       }
       if (center && o.bank && o.status === "waiting" && ["technical", "verified"].includes(x.stage))
         acts.push(inlineForm("case", hidden("kind", "verified") + select("verification", t("قرار المركز بشأن التحقق", "Center verification decision"), Object.fromEntries(Object.entries(checks).map(([k, p]) => [k, bi(p)])), x.verification), t("تسجيل المراجعة", "Record review"), { id: o.id, version: v, reopen }));
@@ -449,5 +459,5 @@ export function bloodTools(c) {
     );
   }
 
-  return { donorsTab, donorSheet, donorAddSheet, matchSheet, orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
+  return { unanswered, donorsTab, donorSheet, donorAddSheet, matchSheet, orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
 }

@@ -3,6 +3,7 @@ import { intake } from "./intake.mjs";
 import { bloodCatalog } from "./blood-catalog.mjs";
 import { clientPayments, clientMethods } from "./client-payments.mjs";
 import { donations } from "./donations.mjs";
+import { mobile } from "./mobile-api.mjs";
 import {
   randomBytes,
   scryptSync,
@@ -192,6 +193,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     contactNumber,
     log,
   });
+  const chat = mobile({ app, db, one, all, run, tx, check, str, limit, flow, client, contactNumber, log });
   app.post("/api/donate", limit(), (req, res) => {
     tx(() => donation.submit(req.body || {}, req.me));
     res.json({ ok: true });
@@ -289,6 +291,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       ...(ops || fin ? [] : staff ? [u.bank, u.bank] : [u.id]),
     );
     if (!staff && (!fin || a)) for (const o of orders) o.client = client.summary(o.id, o.owner === u.id);
+    if (ops) for (const o of orders) o.chat = chat.thread(o.id);
     if (!fin || a) for (const o of orders) flow.read(o, ops, staff);
     else
       for (const o of orders)
@@ -573,6 +576,9 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         } else if (act === "donorToggle") {
           allow("admin", "coordinator");
           donation.toggle(id);
+        } else if (act === "chat") {
+          allow("admin", "coordinator");
+          chat.reply(id, d, u);
         } else if (act === "clientPay") {
           allow("admin", "finance", "coordinator");
           check(clientMethods.includes(d.method));

@@ -1,4 +1,4 @@
-export function previewPage(en, error) {
+export function previewPage(en, error, toApp) {
 
   const t = (ar, english) => en ? english : ar;
   const message = error === "blocked"
@@ -65,7 +65,7 @@ ${t("تتولى مسك وVlab AI في قطر تصميم تجربة المستخ�
 <section>
 <h2>${t("دخول المعاينة","Open preview")}</h2>
 <p>${t("للاختبار فقط. رجاءً لا تُدخل بيانات مرضى حقيقية.","For testing only. Please use fictional patient data.")}</p>
-<form method="post" action="/unlock?lang=${lang}">
+<form method="post" action="/unlock?lang=${lang}${toApp ? "&next=app" : ""}">
 <label>${t("رمز الدخول","Access code")}<input type="password" required name="code" dir="ltr" autocomplete="current-password" ${error ? 'aria-describedby="access-error"' : ""}></label>
 ${error ? `<div role="alert" id="access-error"><strong>${message}</strong><a href="#contact">${t("تواصل مع الإدارة عبر واتساب للحصول على رمز الدخول","Contact management on WhatsApp for an access code")}</a></div>` : ""}
 <button>${t("دخول الموقع","Enter site")}</button></form>

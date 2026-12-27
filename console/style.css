@@ -525,3 +525,11 @@ button:disabled { opacity: 0.5; pointer-events: none; }
   .sheet .sheetForm { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px 14px; }
   .sheet .sheetForm > :not(.field), .sheet .sheetForm > .field:has(textarea, [type="file"]) { grid-column: 1 / -1; }
 }
+
+/* Client chat inside a request */
+.chat { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.chat li { max-width: 84%; justify-self: start; }
+.chat li.mine { justify-self: end; }
+.chat p { margin: 0; padding: 9px 13px; border-radius: 16px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat p b { display: block; }
+.chat small { color: var(--secondary); font-size: 0.8rem; padding-inline: 6px; }

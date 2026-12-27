@@ -219,6 +219,8 @@ function sectorStats(key) {
     stories: st.filter((s) => s.active).length,
     storiesAll: st.length,
     waiting: orders.filter((o) => o.status === "waiting").length,
+    action: orders.filter((o) => o.status === "waiting" || blood.unanswered(o)).length,
+    messages: orders.filter(blood.unanswered).length,
     orders: orders.length,
   };
 }
@@ -289,7 +291,8 @@ function overview() {
   const qs = inquiries(),
     open = qs.filter((q) => !q.done),
     d = state.data,
-    waiting = d.orders.filter((o) => o.status === "waiting"),
+    messages = d.orders.filter(blood.unanswered),
+    waiting = d.orders.filter((o) => o.status === "waiting" && !blood.unanswered(o)),
     users = d.users.filter((u) => u.active).length,
     live = state.stories.filter((s) => s.active).length;
   const tiles = [
@@ -308,9 +311,9 @@ function overview() {
       const st = sectorStats(s.key);
       const metric =
         s.key === "blood"
-          ? `<span><b>${num(st.waiting)}</b> ${t("بانتظار مركز", "waiting")}</span><span><b>${num(st.orders)}</b> ${t("طلب دم", "requests")}</span>`
+          ? `<span><b>${num(st.waiting)}</b> ${t("بانتظار مركز", "waiting")}</span>${st.messages ? `<span><b>${num(st.messages)}</b> ${t("رسائل", "messages")}</span>` : ""}<span><b>${num(st.orders)}</b> ${t("طلب دم", "requests")}</span>`
           : `<span><b>${num(st.open)}</b> ${t("مفتوحة", "open")}</span><span><b>${num(st.stories)}</b> ${t("تجارب", "stories")}</span>`;
-      const alert = (s.key === "blood" ? st.waiting : st.open) > 0;
+      const alert = (s.key === "blood" ? st.action : st.open) > 0;
       return `<a class="sectorCard" href="#sector/${s.key}" style="--tint:${s.tint}">
         <span class="cover"><img src="/platforms/${s.key}.webp" alt="" loading="lazy">${alert ? `<i class="dot" aria-label="${t("يحتاج متابعة", "Needs attention")}"></i>` : ""}</span>
         <span class="cardBody">${chip(s)}<strong>${esc(s.name)}</strong><small>${num(s.items.length)} ${t("خدمات", "services")}</small>
@@ -318,6 +321,7 @@ function overview() {
     })
     .join("");
   const attention = [
+    ...messages.slice(0, 4).map(orderRow),
     ...waiting.slice(0, 4).map(orderRow),
     ...open.slice(0, 6).map(inquiryRow),
   ];
@@ -343,7 +347,7 @@ function sectorsPage() {
     `<div class="list">${sectors
       .map((s) => {
         const st = sectorStats(s.key);
-        const n = s.key === "blood" ? st.waiting : st.open;
+        const n = s.key === "blood" ? st.action : st.open;
         return `<a class="row" href="#sector/${s.key}">${chip(s)}<span class="rowMain"><strong>${esc(s.name)}</strong><small>${num(s.items.length)} ${t("خدمات", "services")}</small></span>${n ? `<span class="badge">${num(n)}</span>` : ""}<span class="disclosure">${icon(forward, 18)}</span></a>`;
       })
       .join("")}</div>`
@@ -488,7 +492,7 @@ function opsOverview() {
   )
     .map(([Ic, label, n, tone]) => `<a class="tile ${n ? tone : ""}" href="#requests"><span class="tileIcon">${icon(Ic, 20)}</span><strong>${num(n)}</strong><span>${label}</span></a>`)
     .join("");
-  const queue = [...live].sort((a, b) => (a.case?.priority?.rank ?? 100) - (b.case?.priority?.rank ?? 100) || a.id - b.id).slice(0, 8);
+  const queue = [...live].sort((a, b) => blood.unanswered(b) - blood.unanswered(a) || (a.case?.priority?.rank ?? 100) - (b.case?.priority?.rank ?? 100) || a.id - b.id).slice(0, 8);
   return (
     largeTitle(greeting(), center ? `${esc(center.name)} · ${esc(center.city || "")}` : t("تنسيق طلبات الدم", "Blood request coordination")) +
     `<div class="tiles">${tiles}</div>` +
@@ -659,7 +663,7 @@ const admin = () => [
 const teamNav = {
   coordinator: [
     ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
-    ["requests", Droplet, t("طلبات الدم", "Blood requests"), () => state.data.orders.filter((o) => !o.bank && o.status === "waiting").length],
+    ["requests", Droplet, t("طلبات الدم", "Blood requests"), () => state.data.orders.filter((o) => (!o.bank && o.status === "waiting") || blood.unanswered(o)).length],
     ["inbox", Inbox, t("الوارد", "Inbox"), () => inquiries().filter((q) => !q.done).length],
     ["centers", Hospital, t("المراكز", "Centers")],
     ["settings", Settings, t("الإعدادات", "Settings")],
@@ -710,7 +714,7 @@ function shell() {
       ${sectors
         .map((s) => {
           const st = sectorStats(s.key);
-          const n = s.key === "blood" ? st.waiting : st.open;
+          const n = s.key === "blood" ? st.action : st.open;
           return `<a href="#sector/${s.key}" class="navItem" ${r === "sector" && key === s.key ? 'aria-current="page"' : ""}>${chip(s, 15)}<span>${esc(s.name)}</span>${n ? `<span class="badge">${num(n)}</span>` : ""}</a>`;
         })
         .join("")}

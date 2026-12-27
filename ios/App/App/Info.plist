@@ -7,7 +7,16 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>AEKR Healthcare</string>
+        <string>AEKR Blood</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>en</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>لتصوير طلب الطبيب وإرساله للمنسق. To photograph the doctor’s request for the coordinator.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>لاختيار صورة طلب الطبيب. To choose a photo of the doctor’s request.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
