@@ -1,24 +1,14 @@
 import dictionary from "./translations.json";
 import { english, tr } from "./language.js";
 import catalog from "./catalog.json";
+import company from "./about.json";
 import "./story.css";
 import { createElement, Search, ArrowUpRight, ArrowUpLeft } from "lucide";
 const arrow = () =>
   createElement(english ? ArrowUpRight : ArrowUpLeft).outerHTML;
 const say = (ar, en) => (english ? en : ar);
-const about = [
-  tr("من نحن"),
-  tr("مجموعة واحدة،"),
-  say("ست منصات", "six platforms"),
-  say(
-    "تجمع المجموعة بين السياحة والطاقة والتجارة والخدمات الطبية والسكن وتنسيق الدم. اختر المنصة التي تناسب احتياجك للوصول إلى خدماتها.",
-    "AEKR brings together travel, energy, commerce, healthcare, living and blood coordination. Explore each platform to find the service you need.",
-  ),
-  tr("كيف نعمل معك؟"),
-  tr(
-    "بدأنا بتنسيق طلبات الدم بين مقدّمي الطلبات وبنوك الدم. لكل طلب رقم تتابع به ردّ المركز. وفي القطاعات الأخرى، تختار موضوع استفسارك ليصل إلى الإدارة مع بريد حسابك",
-  ) + ".",
-];
+const own = (pair) => pair[Number(english)];
+const about = [tr("من نحن"), ...own(company.slogan), own(company.lead)];
 export const stories = {
   about,
   ...Object.fromEntries(
@@ -58,7 +48,7 @@ export function story(main, key) {
   main.innerHTML = `<div class="story ${key}">
 <div class="trail"><a href="#home">${tr("الرئيسية")}</a> / ${sector ? `<a href="#services">${tr("خدماتنا")}</a> / ` : ""}${name}</div>
 <div class="cover"><div class="copy"><h1 tabindex="-1">${title}<br><span>${end}</span></h1><p>${lead}</p><div class="storyAction">${action}</div></div>${photo(key)}</div>
-${sector ? `<div class="directory"><div class="directoryHead"><h2>${say("اختر الخدمة", "Find a service")}</h2><label class="lookup">${createElement(Search).outerHTML}<input type="search" placeholder="${say("ابحث في الخدمات", "Search services")}" aria-label="${say("ابحث في الخدمات", "Search services")}"></label></div><p class="noMatch" role="status" hidden>${say("لم نجد خدمة بهذا الاسم. جرّب كلمة أخرى.", "No services found. Try another keyword.")}</p>${blood ? `<p>${say("يمكنك طلب الدم أو التسجيل للتبرع دون تسجيل الدخول. بقية الموضوعات للاستفسار فقط. لا تعتمد على المنصة في حالات الطوارئ.", "Request blood or sign up to donate without signing in. Other topics are for inquiries only. Do not rely on this platform for emergencies.")}</p>` : ""}<div class="serviceGrid">${items.map(itemCard).join("")}</div></div>` : `<div class="chapter"><h2>${about[4]}</h2><p>${about[5]}</p></div>`}
+${sector ? `<div class="directory"><div class="directoryHead"><h2>${say("اختر الخدمة", "Find a service")}</h2><label class="lookup">${createElement(Search).outerHTML}<input type="search" placeholder="${say("ابحث في الخدمات", "Search services")}" aria-label="${say("ابحث في الخدمات", "Search services")}"></label></div><p class="noMatch" role="status" hidden>${say("لم نجد خدمة بهذا الاسم. جرّب كلمة أخرى.", "No services found. Try another keyword.")}</p>${blood ? `<p>${say("يمكنك طلب الدم أو التسجيل للتبرع دون تسجيل الدخول. بقية الموضوعات للاستفسار فقط. لا تعتمد على المنصة في حالات الطوارئ.", "Request blood or sign up to donate without signing in. Other topics are for inquiries only. Do not rely on this platform for emergencies.")}</p>` : ""}<div class="serviceGrid">${items.map(itemCard).join("")}</div></div>` : `${company.sections.map((x) => `<div class="chapter"><h2>${own(x.title)}</h2><div>${x.text.map((p) => `<p>${own(p)}</p>`).join("")}</div></div>`).join("")}<div class="chapter"><h2>${own(company.factsTitle)}</h2><dl>${company.facts.map(([k, v]) => `<div><dt>${own(k)}</dt><dd><bdi dir="ltr">${v}</bdi></dd></div>`).join("")}</dl></div><p class="closing">${own(company.closing)}</p>`}
 <h2>${tr(sector ? "استكشف أيضًا" : "قطاعات المجموعة")}</h2><div class="more">${catalog
     .filter((c) => c.key !== key)
     .map(

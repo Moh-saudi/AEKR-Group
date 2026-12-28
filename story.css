@@ -435,3 +435,9 @@
     gap: 4px;
   }
 }
+.story .chapter dl { margin: 0; }
+.story .chapter dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; padding: 14px 0; border-bottom: 1px solid rgb(16 42 67 / 0.12); }
+.story .chapter dt { opacity: 0.75; }
+.story .chapter dd { margin: 0; font-weight: 800; }
+.story .chapter p + p { margin-top: 1em; }
+.story .closing { margin: 40px 0; text-align: center; font-size: 1.25rem; font-weight: 700; }

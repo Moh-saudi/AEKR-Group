@@ -4,6 +4,7 @@
 import "@fontsource-variable/cairo";
 import catalog from "../catalog.json";
 import dictionary from "../translations.json";
+import company from "../about.json";
 import { TEXT, ABOUT, PRIVACY, OFFICIAL_LOGO } from "./text.js";
 import { logo, mark, drop, bag, pulse, dot, wave, icon, opening } from "./art.js";
 import { api, explain, prepare, site } from "./api.js";
@@ -441,6 +442,10 @@ function account() {
     ${saved.all().length ? row("trash", t("forget"), 'type="button" data-do="forget"', "", "button") : ""}</div>${footer()}${nav("account")}</section>`;
 }
 const article = (x, art) => `<section class="page article">${head(pick(x.title), "account")}<div class="body">${art}${x.paragraphs.map((p) => `<p>${pick(p)}</p>`).join("")}</div>${footer()}</section>`;
+const about = () => `<section class="page article about">${head(pick(ABOUT.title), "account")}<div class="body">${mark(96)}<h2 class="slogan">${pick(company.slogan).join(" ")}</h2><p class="lead2">${pick(company.lead)}</p>
+    ${company.sections.map((s) => `<h2>${pick(s.title)}</h2>${s.text.map((p) => `<p>${pick(p)}</p>`).join("")}`).join("")}
+    <h2>${pick(company.factsTitle)}</h2><dl>${company.facts.map(([k, v]) => `<div><dt>${pick(k)}</dt><dd><bdi dir="ltr">${v}</bdi></dd></div>`).join("")}</dl>
+    <p class="note">${pick(ABOUT.care)}</p><p class="closing">${pick(company.closing)}</p></div>${footer()}</section>`;
 function service(key) {
   const c = catalog.find((x) => x.key === key);
   if (!c || !photos[key]) return home();
@@ -456,7 +461,7 @@ const asked = () => `<section class="done"><header>${closeButton()}</header><div
 const route = () => location.hash.slice(1).split("/");
 const screens = {
   start: (n) => start(Number(n) || 1), home, need, place, details, done: (id) => done(Number(id)), track, chat: (id) => chat(Number(id)), pay: (id) => pay(Number(id)),
-  orders, find, updates, messages, donate, thanks, account, about: () => article(ABOUT, mark(110)), privacy: () => article(PRIVACY, ""), service, asked,
+  orders, find, updates, messages, donate, thanks, account, about, privacy: () => article(PRIVACY, ""), service, asked,
 };
 const flow = ["need", "place", "details"];
 const trail = []; // Screens behind this one, so moving back slides the other way.

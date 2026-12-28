@@ -1,0 +1,37 @@
+{
+  "slogan": [["كل ما هو بعيد..", "قريب"], ["Everything far,", "brought near"]],
+  "lead": ["من فكرة بدأت في 14 أبريل 2024، إلى طموح لبناء منصة تجمع احتياجات الإنسان في مكان واحد.", "From an idea born on 14 April 2024 to the ambition of one platform that brings people’s needs together in one place."],
+  "sections": [
+    {
+      "title": ["حكاية الفكرة", "The story behind the idea"],
+      "text": [
+        ["بدأت فكرة AEKR GROP في 14/4/2024، وهو يوم ميلاد صاحب الفكرة، الذي قرر أن يقدم لنفسه هدية مختلفة؛ فكانت الهدية حلماً بمشروع متكامل، يهدف إلى تسهيل حياة الناس وجمع متطلباتهم واحتياجاتهم اليومية والعامة في منصة واحدة، بدلاً من البحث والتنقل بين العديد من التطبيقات والمنصات.", "The idea for AEKR GROP began on 14 April 2024, its founder’s birthday. The founder chose a different kind of gift: the dream of a complete project that makes life easier and brings people’s everyday and general needs together on one platform, instead of searching and moving between many apps."],
+        ["ومن هنا جاءت فكرة AEKR GROP لتكون منصة أم وسوقاً إلكترونياً شاملاً، يجمع تحت مظلته مجموعة من المجالات والأنشطة والخدمات، مثل الخدمات الصحية، والتجارة الإلكترونية، والتسويق، والبيع والشراء، والتوريدات، والاستيراد والتصدير، والسياحة والسفر، والخدمات الفندقية، وغيرها من المجالات التي تلبي احتياجات الأفراد والشركات والمجتمع.", "That is how AEKR GROP came to be: a parent platform and a broad online marketplace covering healthcare, e-commerce, marketing, buying and selling, supplies, import and export, travel and tourism, hotel services and other fields that serve individuals, companies and the community."]
+      ]
+    },
+    {
+      "title": ["رؤيتنا", "Our vision"],
+      "text": [["أن نجعل من AEKR GROP وجهة رقمية متكاملة، يجد فيها المستخدم ما يحتاج إليه من خدمات ومنتجات وفرص في مكان واحد، من خلال نوافذ متخصصة تتكامل تحت هوية واحدة ورؤية مشتركة.", "To make AEKR GROP a complete digital destination where people find the services, products and opportunities they need in one place, through specialised platforms that share one identity and one vision."]]
+    },
+    {
+      "title": ["بداية الانطلاق.. AEKR BLOOD", "Where we start: AEKR BLOOD"],
+      "text": [
+        ["اخترنا أن تكون إحدى أولى خطواتنا من خلال AEKR BLOOD، وهي منصة متخصصة في خدمات الدم ومشتقاته، تهدف إلى تسهيل الوصول إلى المعلومات والجهات المعنية، وتنظيم التواصل والتنسيق بين المحتاجين إلى الدم وبنوك الدم والمستشفيات والمتبرعين.", "One of our first steps is AEKR BLOOD, a platform dedicated to blood and its components. It aims to make information and the right organisations easier to reach, and to organise communication between people who need blood, blood banks, hospitals and donors."],
+        ["اخترنا هذا المجال لأنه يحمل رسالة إنسانية قبل أن يكون خدمة رقمية؛ فالمريض الذي يحتاج إلى الدم قد يكون أخي أو أختي أو جاري أو أحد أحبائنا.", "We chose this field because it is a human mission before it is a digital service. The patient who needs blood could be my brother, my sister, my neighbour or someone we love."],
+        ["فلماذا نعتبره غريباً عنا؟", "So why treat them as a stranger?"],
+        ["نحن نؤمن أن خدمة الإنسان تبدأ من الشعور باحتياجه، وأن التكنولوجيا يجب أن تكون وسيلة لتقريب المسافات وتيسير المساعدة.", "We believe that serving people starts with feeling their need, and that technology should shorten distances and make helping easier."]
+      ]
+    },
+    {
+      "title": ["رسالتنا", "Our mission"],
+      "text": [["أن نجمع ما يحتاج إليه الإنسان في مكان واحد، وأن نجعل الوصول إلى الخدمات والمنتجات والفرص أكثر سهولة، وأن نضع التكنولوجيا في خدمة المجتمع.", "To bring what people need together in one place, to make services, products and opportunities easier to reach, and to put technology at the service of the community."]]
+    }
+  ],
+  "factsTitle": ["هويتنا وتوثيقنا", "Identity and registration"],
+  "facts": [
+    [["تاريخ نشأة الفكرة", "Idea founded"], "14/4/2024"],
+    [["رقم تسجيل العلامة التجارية", "Trademark registration number"], "634582"],
+    [["رقم تسجيل الملكية الفكرية", "Intellectual property registration number"], "961+231"]
+  ],
+  "closing": ["منصة واحدة.. مجالات متعددة.. ورؤية هدفها خدمة الإنسان.", "One platform, many fields, and a vision of serving people."]
+}

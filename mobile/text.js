@@ -300,14 +300,10 @@ export const TEXT = {
 };
 
 // صفحة «عننا». نص مؤقت إلى أن يصل محتوى العميل. Placeholder until the client sends theirs.
+// The company's own text is in about.json, shared with the website.
 export const ABOUT = {
-  title: ["عن أيكر", "About AEKR"],
-  paragraphs: [
-    ["AEKR Blood تطبيق من أيكر جروب لتنسيق طلبات الدم ومشتقاته وتسجيل المتبرعين.", "AEKR Blood is AEKR Group’s app for coordinating requests for blood and its components, and for registering donors."],
-    ["بتبعت طلب الطبيب من موبايلك، والمنسق يراجعه ويتواصل مع مركز الدم، وتتابع كل خطوة لحد ما يتم التنسيق.", "Send the doctor’s request from your phone. A coordinator reviews it, contacts the blood center, and you follow each step until it is arranged."],
-    ["أيكر جهة تنسيق. مركز الدم هو المسؤول عن فحص الدم والتوافق وأهلية المتبرع، وتسجيل الطلب لا يضمن التوافر.", "AEKR is a coordinator. The blood center is responsible for testing, compatibility and donor eligibility, and a request does not guarantee availability."],
-    ["أيكر جروب بتقدم كمان خدمات في الرعاية الصحية والسياحة والسكن والتجارة والطاقة.", "AEKR Group also offers services in healthcare, tourism, housing, commerce and energy."],
-  ],
+  title: ["من نحن", "About us"],
+  care: ["AEKR BLOOD جهة تنسيق. مركز الدم هو المسؤول عن فحص الدم والتوافق وأهلية المتبرع، وتسجيل الطلب لا يضمن التوافر.", "AEKR BLOOD is a coordinator. The blood center is responsible for testing, compatibility and donor eligibility, and a request does not guarantee availability."],
 };
 
 export const PRIVACY = {
