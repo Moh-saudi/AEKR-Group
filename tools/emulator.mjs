@@ -13,7 +13,7 @@ await fetch(local + "/api/whatsapp").catch(() => {
   console.error("The server is not running. In another window: npm run build, then npm start.");
   process.exit(1);
 });
-run("npm", ["run", "sync"], { env: { ...process.env, VITE_API_ORIGIN: local, AEKR_TEST_URL: "" } });
+run("npm", ["run", "sync"], { env: { ...process.env, VITE_API_ORIGIN: local } });
 run(windows ? "gradlew.bat" : "./gradlew", ["assembleDebug", "-q"], { cwd: "android" });
 run(adb, ["wait-for-device"]);
 run(adb, ["reverse", "tcp:5190", "tcp:5190"]);

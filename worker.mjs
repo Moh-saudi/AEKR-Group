@@ -127,8 +127,21 @@ function authorized(code) {
     !!code && createHash("sha256").update(code).digest("hex") === hashes.gate
   );
 }
+// The preview code is for the website. The installed app opens straight away and
+// reaches only what a client uses; signing in and staff data stay behind the code.
+const appOrigins = ["https://localhost", "capacitor://localhost"];
+const appPaths = ["components", "whatsapp", "app", "chat", "receipt", "intake", "donate", "inquire"].map((x) => "/api/" + x);
 async function handle(r, env) {
   const url = new URL(r.url);
+  const origin = r.headers.get("origin");
+  if (appOrigins.includes(origin) && appPaths.includes(url.pathname)) {
+    const answer = r.method === "OPTIONS" ? new Response(null, { status: 204 }) : await env.DB.getByName("staging").fetch(r);
+    const open = new Response(answer.body, answer);
+    open.headers.set("Access-Control-Allow-Origin", origin);
+    open.headers.set("Access-Control-Allow-Headers", "Content-Type");
+    open.headers.set("Vary", "Origin");
+    return open;
+  }
   if (
     r.method === "POST" &&
     r.headers.get("origin") &&
