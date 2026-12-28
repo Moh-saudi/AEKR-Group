@@ -8,6 +8,7 @@ import { TEXT, ABOUT, PRIVACY, OFFICIAL_LOGO } from "./text.js";
 import { logo, mark, drop, bag, pulse, dot, wave, icon, opening } from "./art.js";
 import { api, explain, prepare, site } from "./api.js";
 import { language, started, saved, cache, seen, draft, hex } from "./store.js";
+import { statusBar, onBack, asksForCamera } from "./native.js";
 import donor from "./img/donor.webp";
 import healthcare from "./img/healthcare.webp";
 import tourism from "./img/tourism.webp";
@@ -220,7 +221,7 @@ function details() {
     ${input("phone", t("mobile"), 'type="tel" dir="ltr" required maxlength="32" placeholder="01xxxxxxxxx" autocomplete="tel"', form.phone)}
     ${has("doctor") ? input("doctor", t("doctor") + (has("doctor").required ? "" : ` (${t("optional")})`), `maxlength="90" autocomplete="off" ${need(has("doctor"))}`, form.doctor) : ""}
     ${more.map(extra).join("")}
-    ${doc ? `<label class="upload${photo ? " ready" : ""}">${photo?.preview ? `<img src="${photo.preview}" alt="">` : `<b>${icon(photo ? "check" : "cam", 24)}</b>`}<span><strong>${t("photo")}${doc.required ? " *" : ""}</strong><small>${t(photo ? "photoReady" : "photoText")}</small></span><input type="file" name="photo" accept="image/*,application/pdf"></label>` : ""}
+    ${doc ? `<label class="upload${photo ? " ready" : ""}">${photo?.preview ? `<img src="${photo.preview}" alt="">` : `<b>${icon(photo ? "check" : "cam", 24)}</b>`}<span><strong>${t("photo")}${doc.required ? " *" : ""}</strong><small>${t(photo ? "photoReady" : "photoText")}</small></span><input type="file" name="photo" ${asksForCamera ? 'accept="image/*" capture="environment"' : 'accept="image/*,application/pdf"'}></label>${asksForCamera ? `<label class="plain pickFile">${t("photoPick")}<input type="file" name="photo" accept="image/*,application/pdf"></label>` : ""}` : ""}
     <label class="tick"><input type="checkbox" name="agree"${form.agree ? " checked" : ""}><span>${t("agree")}</span></label>
     <p class="soft">${t("privacyLine")} <a href="#privacy">${t("privacyLink")}</a></p>
     ${state.components.fee ? `<p class="soft">${t("feeLine", { fee: (state.components.fee / 100).toLocaleString("en-US") })}</p>` : ""}
@@ -469,6 +470,11 @@ function paint() {
   scrollTo(0, y);
   if (thread !== undefined && app.querySelector(".thread")) app.querySelector(".thread").scrollTop = thread;
 }
+// White clock and battery over the red and grey welcome screens, dark elsewhere.
+function tint() {
+  const [name, step] = route();
+  statusBar(name === "start" && step !== "3" && !document.querySelector("#splash:not([hidden])"));
+}
 async function show() {
   let [name] = route();
   if (!screens[name]) return location.replace("#" + (started.get() ? "home" : "start/1"));
@@ -494,6 +500,7 @@ async function show() {
   }
   if (name !== "pay") paying = null;
   paint();
+  tint();
   scrollTo(0, 0);
   const section = app.firstElementChild;
   if (moved) section.classList.add(back ? "fromBack" : "fromNext");
@@ -614,6 +621,18 @@ async function send(el) {
     location.replace("#done/" + r.id);
   });
 }
+
+// The phone's own back button does what the arrow on the screen does.
+onBack(() => {
+  const box = document.querySelector("dialog[open]");
+  if (box) return box.close(), true;
+  const arrow = app.querySelector("[data-back]");
+  if (arrow) return arrow.click(), true;
+  if (route()[0] === "home" || (route()[0] === "start" && !trail.length)) return false;
+  if (trail.length) history.back();
+  else location.replace("#home");
+  return true;
+});
 
 const commands = {
   language() {
@@ -821,7 +840,10 @@ function splash() {
     if (gone) return;
     gone = true;
     box.classList.add("leave");
-    setTimeout(() => box.remove(), 380);
+    setTimeout(() => {
+      box.remove();
+      tint();
+    }, 380);
   };
   box.addEventListener("pointerdown", leave);
   // The full opening once; afterwards someone in a hurry gets a short one.

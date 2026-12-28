@@ -42,5 +42,6 @@ The main branch deploys to staging.aekrgrop.net. In Cloudflare Workers Builds se
 
 - الواجهة في `mobile/` ومدخلها `app.html`، وتعمل على الموقع في `/app`.
 - كل العبارات وصفحة «عننا» وسياسة الخصوصية وسطر الحقوق ومكان الشعار الرسمي في `mobile/text.js`.
+- التجربة على محاكي أندرويد: شغّل جهازًا من Device Manager في Android Studio واضبط `ANDROID_HOME` على مجلد Android SDK، ثم `npm run build` و`npm start` في نافذة، و`npm run emulator` في نافذة ثانية. الأمر يبني التطبيق ويثبّته ويفتحه على خادم جهازك.
 - نسخة المتجر: `VITE_API_ORIGIN=https://<الخادم> npm run sync` ثم البناء من Android Studio أو Xcode.
 - نسخة تجريبية تفتح موقع المعاينة: أضف `AEKR_TEST_URL=https://staging.aekrgrop.net/app` للأمر نفسه.

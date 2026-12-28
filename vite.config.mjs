@@ -10,10 +10,11 @@ const store = {
 };
 
 export default ({ mode }) => {
+  // 127.0.0.1 is for the emulator (npm run emulator), which only a debug build allows.
   // Without a server address every request from the phone would fail.
   if (
     mode === "app" &&
-    !/^https:\/\/[^/]+$/.test(process.env.VITE_API_ORIGIN || "")
+    !/^(https:\/\/[^/]+|http:\/\/127\.0\.0\.1:\d+)$/.test(process.env.VITE_API_ORIGIN || "")
   )
     throw Error(
       "Set VITE_API_ORIGIN to the live server, e.g. https://example.com",

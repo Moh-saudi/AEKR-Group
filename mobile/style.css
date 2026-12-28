@@ -165,8 +165,9 @@ section:has(> .nav) { padding-bottom: calc(var(--bottom) + 100px); }
 .upload strong { display: block; font-size: 1.03rem; }
 input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 input[type="file"]::file-selector-button { cursor: pointer; }
-.upload:focus-within, label.round:focus-within { outline: 3px solid #2f7dd1; outline-offset: 2px; }
-.upload:active:focus-within { outline: 0; }
+.pickFile { position: relative; margin-top: -6px; border-radius: 14px; cursor: pointer; }
+.upload:focus-within, .pickFile:focus-within, label.round:focus-within { outline: 3px solid #2f7dd1; outline-offset: 2px; }
+.upload:active:focus-within, .pickFile:active:focus-within { outline: 0; }
 .tick { display: flex; gap: 12px; align-items: flex-start; font-size: 0.94rem; font-weight: 600; line-height: 1.7; padding: 4px 0; cursor: pointer; }
 .tick input { width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--red); flex: none; }
 

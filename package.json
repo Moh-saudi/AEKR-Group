@@ -10,7 +10,8 @@
     "sync": "npm run build:app && cap sync",
     "start": "node server.mjs",
     "first-admin": "node server.mjs --first-admin",
-    "build:app": "vite build --mode app"
+    "build:app": "vite build --mode app",
+    "emulator": "node tools/emulator.mjs"
   },
   "keywords": [],
   "author": "",

@@ -128,6 +128,7 @@ export const TEXT = {
   doctor: ["اسم الطبيب", "Doctor’s name"],
   photo: ["صوّر طلب الطبيب", "Photograph the doctor’s request"],
   photoText: ["بيساعد المنسق يراجع أسرع", "Helps the coordinator review faster"],
+  photoPick: ["أو اختار صورة أو ملف من الهاتف", "Or choose a photo or file from the phone"],
   photoReady: ["اتضاف، اضغط لو عايز تغيّره", "Added. Tap to change it"],
   required: ["مطلوب", "Required"],
   optional: ["اختياري", "Optional"],

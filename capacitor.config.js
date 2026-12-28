@@ -7,5 +7,7 @@ module.exports = {
   appName: "AEKR Blood",
   webDir: "dist-app",
   backgroundColor: "#ffffff",
+  // Dark clock and icons over the white app, whatever the phone's own theme.
+  plugins: { SystemBars: { style: "LIGHT", initialViewportFitValueHint: "cover" } },
   ...(test ? { server: { url: test } } : {}),
 };

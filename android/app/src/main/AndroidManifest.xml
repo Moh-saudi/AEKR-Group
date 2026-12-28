@@ -35,6 +35,13 @@
         </provider>
     </application>
 
+    <!-- Lets the app find the camera to photograph the doctor's request. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
