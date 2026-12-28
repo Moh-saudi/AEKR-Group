@@ -259,12 +259,14 @@ function track(id) {
     ${r.keyed ? `<div class="summary">${bag(84, level(r), type(r.blood), { ...liquid(r), frame: "#C9CCCF" })}<div><strong>${esc(chips)}</strong><span>${esc(r.hospital)}</span><b class="${r.urgent ? "hot" : ""}">${esc(urgency)}</b></div></div>` : ""}
     ${missing ? `<div class="need"><strong>${t("missingTitle")} ${esc(missing)}</strong><a href="#chat/${r.id}">${t("missingAction")}</a></div>` : ""}
     ${progress(r)}
+    ${(r.rest || []).map((x) => `<div class="line"><b class="tile pink">${icon("clock", 22)}</b><span><strong>${t("restTitle")}: ${x.units} · <bdi dir="ltr">AK-${x.id}</bdi></strong><small>${pick(TEXT.restText[x.status])}</small></span></div>`).join("")}
     ${feeCard(r)}
     ${r.keyed ? `<a class="line" href="#chat/${r.id}"><b class="tile pink">${icon("chat", 22)}</b><span><strong>${t("chatTitle")}${freshChat(r) ? '<i class="badge flat"></i>' : ""}</strong><small>${t("chatText")}</small></span>${forward()}</a>` : `<p class="soft">${t("statusOnly")}</p>`}
     ${callLine()}</div>${nav("orders")}</section>`;
 }
 function feeCard(r) {
   const k = r.client;
+  if (k?.refund || k?.refunded) return `<div class="need"><strong>${t(k.refund ? "refundDue" : "refundDone")}</strong></div>`;
   if (!k?.fee || !["accepted", "done"].includes(r.status)) return "";
   if (k.remaining > 0 && k.method !== "cash") return link(t("payAction"), `#pay/${r.id}`);
   const [title, name] = k.paid >= k.fee ? ["payDone", "check"] : k.pending ? ["payPending", "clock"] : ["cashChosen", "cash"];

@@ -12,7 +12,12 @@ export function clientPayments({ db, one, all, run, check, str, cents, phoneNumb
   db.exec(`CREATE TABLE IF NOT EXISTS client_payments(id INTEGER PRIMARY KEY,oid INTEGER REFERENCES orders,amount INTEGER,method TEXT,ref TEXT COLLATE NOCASE,author INTEGER REFERENCES users,status TEXT DEFAULT 'pending',reviewer INTEGER REFERENCES users,created TEXT DEFAULT CURRENT_TIMESTAMP,reviewed TEXT);
 CREATE UNIQUE INDEX IF NOT EXISTS client_refs ON client_payments(method,ref) WHERE status!='rejected';
 CREATE TABLE IF NOT EXISTS client_ledger(id INTEGER PRIMARY KEY,oid INTEGER REFERENCES orders,payment INTEGER UNIQUE REFERENCES client_payments,debit TEXT,credit TEXT,amount INTEGER,created TEXT DEFAULT CURRENT_TIMESTAMP);
-CREATE UNIQUE INDEX IF NOT EXISTS client_accrual ON client_ledger(oid) WHERE payment IS NULL;`);
+DROP INDEX IF EXISTS client_accrual;
+CREATE UNIQUE INDEX IF NOT EXISTS client_revenue ON client_ledger(oid) WHERE payment IS NULL AND credit='إيراد التنسيق';`);
+
+  try {
+    db.exec("ALTER TABLE client_payments ADD COLUMN refund TEXT");
+  } catch {}
 
   const billing = () => ({
     fee: 0,
@@ -42,13 +47,29 @@ CREATE UNIQUE INDEX IF NOT EXISTS client_accrual ON client_ledger(oid) WHERE pay
 
   // The price is fixed when the request is made, so a later change never surprises a client.
   const quote = (oid) => run("UPDATE orders SET client_fee=? WHERE id=?", billing().fee, oid);
+  const accrued = (oid) => one("SELECT 1 FROM client_ledger WHERE oid=? AND payment IS NULL AND credit='إيراد التنسيق'", oid);
+  // A second center may accept after the first one fell through; the fee is due once.
   function accepted(o) {
-    if (o.client_fee)
+    if (o.client_fee && !accrued(o.id))
       run(
         "INSERT INTO client_ledger(oid,debit,credit,amount) VALUES(?,'ذمم العملاء','إيراد التنسيق',?)",
         o.id,
         o.client_fee,
       );
+  }
+  // A cancelled request earns nothing, so the revenue is reversed. What the client
+  // already paid stays on the books as owed back until finance records the refund.
+  function cancelled(o) {
+    if (o.client_fee && accrued(o.id))
+      run("INSERT INTO client_ledger(oid,debit,credit,amount) VALUES(?,'إيراد التنسيق','ذمم العملاء',?)", o.id, o.client_fee);
+  }
+  function refund(id, u, ref) {
+    const p = one("SELECT p.*,o.status state FROM client_payments p JOIN orders o ON o.id=p.oid WHERE p.id=?", id);
+    check(p?.status === "approved" && p.state === "cancelled", "الرد متاح لدفعة معتمدة على طلب ملغي");
+    run("UPDATE client_payments SET status='refunded',refund=?,reviewer=?,reviewed=CURRENT_TIMESTAMP WHERE id=?", ref, u.id, id);
+    run("INSERT INTO client_ledger(oid,debit,credit,amount) VALUES(?,'ذمم العملاء',?,?)", p.oid, names[p.method], p.amount);
+    event(p.oid, u.id, "clientRefund");
+    return p.oid;
   }
   const sum = (oid, status) =>
     one("SELECT coalesce(sum(amount),0) n FROM client_payments WHERE oid=? AND status=?", oid, status).n;
@@ -57,10 +78,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS client_accrual ON client_ledger(oid) WHERE pay
   function summary(oid, instructions = false) {
     const o = one("SELECT id,status,client_fee fee,client_method method FROM orders WHERE id=?", oid);
     if (!o?.fee) return null;
-    const paid = sum(oid, "approved"),
-      pending = sum(oid, "pending");
+    const rows = all("SELECT status,amount FROM client_payments WHERE oid=? ORDER BY id", oid);
+    const of = (s) => rows.reduce((n, p) => n + (p.status === s ? p.amount : 0), 0);
+    const paid = of("approved"),
+      pending = of("pending");
     const due = ["accepted", "done"].includes(o.status);
-    const last = one("SELECT status FROM client_payments WHERE oid=? ORDER BY id DESC LIMIT 1", oid);
     const out = {
       fee: o.fee,
       paid,
@@ -68,7 +90,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS client_accrual ON client_ledger(oid) WHERE pay
       remaining: o.fee - paid - pending,
       method: o.method,
       due,
-      rejected: last?.status === "rejected",
+      rejected: rows.at(-1)?.status === "rejected",
+      refund: o.status === "cancelled" ? paid : 0,
+      refunded: of("refunded"),
     };
     if (instructions && due && out.remaining > 0) {
       const { instapay, wallet, cash } = billing();
@@ -148,11 +172,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS client_accrual ON client_ledger(oid) WHERE pay
 
   // Finance sees every request a client owes or paid for, without patient details.
   const report = () => ({
-    orders: all("SELECT id,status,client_fee,created FROM orders WHERE client_fee>0 AND status IN ('accepted','done') ORDER BY id DESC").map(
+    orders: all("SELECT id,status,client_fee,created FROM orders WHERE client_fee>0 AND (status IN ('accepted','done') OR EXISTS(SELECT 1 FROM client_payments p WHERE p.oid=orders.id AND p.status IN ('approved','pending'))) ORDER BY id DESC").map(
       ({ client_fee, ...o }) => ({ ...o, ...summary(o.id) }),
     ),
     payments: all("SELECT p.*,u.name author_name FROM client_payments p LEFT JOIN users u ON u.id=p.author ORDER BY p.id DESC"),
     ledger: all("SELECT * FROM client_ledger ORDER BY id DESC"),
   });
-  return { billing, setBilling, quote, accepted, settled, summary, add, submit, locate, review, report };
+  return { billing, setBilling, quote, accepted, cancelled, refund, settled, summary, add, submit, locate, review, report };
 }

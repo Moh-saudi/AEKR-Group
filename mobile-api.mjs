@@ -52,6 +52,8 @@ CREATE INDEX IF NOT EXISTS message_order ON messages(oid,id);`);
       events: all("SELECT id,kind,note,created FROM case_events WHERE oid=? ORDER BY id", oid)
         .filter((e) => Object.hasOwn(stages, e.kind) || ["clientApprove", "clientReject"].includes(e.kind))
         .map((e) => ({ id: e.id, kind: e.kind, created: e.created, note: e.kind === "missing" ? e.note : "" })),
+      // Part of the quantity came from one center; these follow the remainder.
+      rest: all("SELECT id,status,units FROM orders WHERE parent=? ORDER BY id", oid),
       chat: {
         open: open(oid),
         last: one(pick + " DESC LIMIT 1", oid) ?? null,
@@ -85,6 +87,7 @@ CREATE INDEX IF NOT EXISTS message_order ON messages(oid,id);`);
   return {
     reply(oid, d, u) {
       check(one("SELECT 1 FROM intake WHERE request_id=?", oid), "الطلب غير موجود", 404);
+      check(!one("SELECT parent FROM orders WHERE id=?", oid).parent, "المحادثة على الطلب الأصلي");
       add(oid, { text: d.text, staff: true, author: u.id });
     },
     thread,

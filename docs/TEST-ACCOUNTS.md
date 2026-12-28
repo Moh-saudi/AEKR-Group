@@ -10,6 +10,7 @@
 | المنسق | coordinator@aekr.test | [طلبات الدم](https://staging.aekrgrop.net/console#requests) |
 | موظف مركز أيكر التجريبي | bank@aekr.test | [طلبات المركز](https://staging.aekrgrop.net/console#requests) |
 | المحاسب | finance@aekr.test | [الحسابات](https://staging.aekrgrop.net/console#finance) |
+| تاجر تجريبي (طاقة) | merchant@aekr.test | [طلبات التاجر](https://staging.aekrgrop.net/console#requests) |
 | المستخدم | member@aekr.test | [طلباتي](https://staging.aekrgrop.net/#track) |
 
 ## تجربة دورة الطلب

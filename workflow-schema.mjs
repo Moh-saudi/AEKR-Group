@@ -45,6 +45,8 @@ export const stages = {
 export const events = {
   ...stages,
   note: ["تواصل", "Contact"],
+  split: ["توفير جزء، والباقي في طلب", "Part supplied, the rest is request"],
+  clientRefund: ["رد مبلغ للعميل", "Client refunded"],
   file: ["إضافة مستند", "Document added"],
   pay: ["تسجيل دفعة", "Payment recorded"],
   approve: ["اعتماد دفعة", "Payment approved"],

@@ -162,6 +162,8 @@ export function workflow({ one, run, all, db, check, str, log, clientSettled }) 
     const r = one("SELECT * FROM cases WHERE oid=?", o.id);
     if (!r) return;
     const info = JSON.parse(r.info);
+    // When it last moved, so the console can point at requests left waiting.
+    o.since = one("SELECT max(created) at FROM case_events WHERE oid=? AND kind NOT IN ('note','file','donor')", o.id).at || o.created;
     o.case = {
       stage: r.stage,
       verification: r.verification,
@@ -173,7 +175,10 @@ export function workflow({ one, run, all, db, check, str, log, clientSettled }) 
       o.case.sampleInfo = info.fields.filter((r) =>
         ["sample", "delivered"].includes(r.id),
       );
-    if (ops)
+    // Reports only need how long each center took to answer.
+    if (ops && o.brief)
+      o.case.history = all("SELECT kind,created,note FROM case_events WHERE oid=? AND kind IN ('technical','accepted','declined') ORDER BY id DESC", o.id);
+    else if (ops)
       Object.assign(o.case, info, {
         files: all("SELECT id,label FROM case_files WHERE oid=?", o.id).map(
           (f) => ({ ...f, label: JSON.parse(f.label) }),
@@ -197,6 +202,7 @@ export function workflow({ one, run, all, db, check, str, log, clientSettled }) 
       route: "technical",
       accept: "accepted",
       decline: "declined",
+      withdraw: "declined",
       finish: "done",
       cancel: "cancelled",
     }[act];
@@ -209,6 +215,7 @@ export function workflow({ one, run, all, db, check, str, log, clientSettled }) 
       verification = "pending";
     }
     if (act === "finish") check(ops, "غير مصرح / Access denied", 403);
+    if (act === "withdraw") verification = "pending";
     if (act === "accept")
       check(
         r.stage === "verified",

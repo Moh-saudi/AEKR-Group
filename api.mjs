@@ -4,6 +4,7 @@ import { bloodCatalog } from "./blood-catalog.mjs";
 import { clientPayments, clientMethods } from "./client-payments.mjs";
 import { donations } from "./donations.mjs";
 import { mobile } from "./mobile-api.mjs";
+import { jobs } from "./jobs.mjs";
 import {
   randomBytes,
   scryptSync,
@@ -30,11 +31,11 @@ function cents(v) {
   check(/^\d{1,7}(\.\d{1,2})?$/.test(String(v)), "راجع قيمة المبلغ");
   return Math.round(Number(v) * 100);
 }
-const roles = ["member", "coordinator", "bank", "finance", "admin"];
+const roles = ["member", "coordinator", "bank", "provider", "finance", "admin"];
 const denied = "لا تملك صلاحية هذا الإجراء";
 const sectors = ["tourism", "energy", "marketplace", "healthcare", "living", "blood"];
 const sources = ["web", "phone", "whatsapp", "visit", "email"];
-const statuses = ["new", "progress", "done"];
+const statuses = ["new", "progress", "done", "lost"];
 // Egyptian and international numbers, Arabic digits accepted; stored as 2010…
 export function phoneNumber(v) {
   const p = str(v, 32)
@@ -49,7 +50,13 @@ const optional = (v, max) => (typeof v === "string" && v.trim() ? str(v, max) : 
 export function registerAPI(app, db, limit) {
   const all = (sql, ...a) => db.prepare(sql).all(...a),
     one = (sql, ...a) => db.prepare(sql).get(...a),
-    run = (sql, ...a) => db.prepare(sql).run(...a);
+    run = (sql, ...a) => {
+      writes++;
+      return db.prepare(sql).run(...a);
+    };
+  // Lets an open console ask "anything new?" without loading everything again.
+  const boot = token().slice(0, 12);
+  let writes = 0;
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS banks(id INTEGER PRIMARY KEY,name TEXT UNIQUE,city TEXT,contact TEXT,direction TEXT,fee INTEGER,active INTEGER DEFAULT 1);
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY,name TEXT,email TEXT UNIQUE,password TEXT,role TEXT,bank INTEGER REFERENCES banks,active INTEGER DEFAULT 1);
@@ -87,6 +94,10 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       db.exec("ALTER TABLE inquiries ADD COLUMN " + col);
     } catch {}
   db.exec("UPDATE inquiries SET status='done' WHERE done=1 AND status='new'");
+  try {
+    db.exec("ALTER TABLE orders ADD COLUMN parent INTEGER REFERENCES orders");
+  } catch {}
+  const work = jobs({ db, one, all, run, check, str, phoneNumber, sectors, denied });
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -102,8 +113,20 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       throw e;
     }
   }
+  // Everything the console reads per request, so it stays quick with years of them.
+  const index = () =>
+    db.exec(`CREATE INDEX IF NOT EXISTS event_order ON case_events(oid,id);
+CREATE INDEX IF NOT EXISTS file_order ON case_files(oid);
+CREATE INDEX IF NOT EXISTS client_payment_order ON client_payments(oid);
+CREATE INDEX IF NOT EXISTS payment_order ON payments(oid);
+CREATE INDEX IF NOT EXISTS order_parent ON orders(parent);
+CREATE INDEX IF NOT EXISTS order_owner ON orders(owner);
+CREATE INDEX IF NOT EXISTS order_bank ON orders(bank);
+CREATE INDEX IF NOT EXISTS inquiry_owner ON inquiries(owner);
+CREATE INDEX IF NOT EXISTS inquiry_phone ON inquiries(phone);
+CREATE INDEX IF NOT EXISTS job_provider ON jobs(provider);`);
   const products = bloodCatalog({ db, all, one, run, tx, check, str });
-  const userCols = "id,name,email,role,bank,active,created,last_login";
+  const userCols = "id,name,email,role,bank,provider,active,created,last_login";
   const user = (id) => one("SELECT " + userCols + " FROM users WHERE id=?", id);
   const bank = (id) => one("SELECT * FROM banks WHERE id=?", id);
   const log = (id, act, target, detail = "") =>
@@ -114,10 +137,15 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       target,
       detail,
     );
+  // Center staff belong to one center and merchants to one business; nobody else has either.
+  function workplace(d, role) {
+    if (role === "bank") check(bank(Number(d.bank))?.active, "اختر مركزًا نشطًا");
+    if (role === "provider") check(work.provider(Number(d.provider))?.active, "اختر مقدم خدمة نشطًا");
+    return [role === "bank" ? Number(d.bank) : null, role === "provider" ? Number(d.provider) : null];
+  }
   function create(d, role) {
     check(roles.includes(role));
-    const center = role === "bank" ? Number(d.bank) : null;
-    if (role === "bank") check(bank(center)?.active, "اختر مركزًا نشطًا");
+    const place = workplace(d, role);
     check(
       typeof d.password === "string" &&
         d.password.length >= 12 &&
@@ -125,13 +153,29 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       "كلمة المرور من 12 إلى 128 حرفًا",
     );
     return run(
-      "INSERT INTO users(name,email,password,role,bank,created) VALUES(?,?,?,?,?,datetime('now'))",
+      "INSERT INTO users(name,email,password,role,bank,provider,created) VALUES(?,?,?,?,?,?,datetime('now'))",
       str(d.name),
       email(d.email),
       hash(d.password),
       role,
-      center,
+      ...place,
     ).lastInsertRowid;
+  }
+  // A center often has part of the quantity. It accepts what it has, and the rest
+  // becomes a request of its own, ready to route, with no second fee.
+  function split(o, value, u) {
+    check(/^[1-9]\d{0,2}$/.test(String(value)) && Number(value) <= o.units, "راجع عدد الوحدات المتاحة");
+    const rest = o.units - Number(value);
+    if (!rest) return;
+    const id = Number(run("INSERT INTO orders(owner,hospital,blood,units,status,parent,client_fee) VALUES(?,?,?,?,'waiting',?,0)", o.owner, o.hospital, o.blood, rest, o.parent || o.id).lastInsertRowid);
+    const copy = (table, key, cols) => run(`INSERT INTO ${table}(${key},${cols}) SELECT ?,${cols} FROM ${table} WHERE ${key}=?`, id, o.id);
+    copy("order_products", "oid", "type_id,ar,en,variant_ar,variant_en");
+    run("INSERT INTO cases(oid,info,stage) SELECT ?,info,'reviewed' FROM cases WHERE oid=?", id, o.id);
+    copy("case_files", "oid", "label,mime,content");
+    run("INSERT INTO intake(request_id,doctor,requester,relationship,phone,donors,lang,receipt,wa,consent,source) SELECT ?,doctor,requester,relationship,phone,donors,lang,?,'off',consent,source FROM intake WHERE request_id=?", id, digest(token()), o.id);
+    run("UPDATE orders SET units=? WHERE id=?", Number(value), o.id);
+    flow.event(o.id, u.id, "split", `AK-${id} · ${rest}`);
+    flow.event(id, u.id, "reviewed", `AK-${o.id}`);
   }
   const flow = workflow({ one, run, all, db, check, str, log, clientSettled: (o) => client.settled(o) });
   const client = clientPayments({ db, one, all, run, check, str, cents, phoneNumber, digest, event: flow.event, log });
@@ -147,6 +191,12 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     next();
   });
   app.get("/api/partners", (_req,res) => res.json(all("SELECT * FROM partners ORDER BY id")));
+  // A lost answer or a second tap sends the same request twice; keep one.
+  const repeated = (service, phone, message, minutes) =>
+    one(
+      "SELECT id FROM inquiries WHERE service=? AND phone=? AND coalesce(message,'')=? AND done=0 AND created>datetime('now',?) ORDER BY id DESC LIMIT 1",
+      service, phone, message || "", `-${minutes} minutes`,
+    )?.id;
   const stories = (admin) =>
     all(
       "SELECT id,name_ar,name_en,sector,quote_ar,quote_en,image,video,active FROM testimonials" +
@@ -162,6 +212,8 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
   app.post("/api/inquire", limit(), (req, res) => {
     const d = req.body || {};
     const id = tx(() => {
+      const again = repeated(str(d.service), phoneNumber(d.phone), optional(d.message, 1000), 10);
+      if (again) return again;
       const target = run(
         "INSERT INTO inquiries(owner,service,name,phone,message,sector,source,status,updated) VALUES(?,?,?,?,?,?,'web','new',datetime('now'))",
         req.me?.active ? req.me.id : null,
@@ -193,6 +245,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     contactNumber,
     log,
   });
+  index();
   const chat = mobile({ app, db, one, all, run, tx, check, str, limit, flow, client, contactNumber, log });
   app.post("/api/donate", limit(), (req, res) => {
     tx(() => donation.submit(req.body || {}, req.me));
@@ -233,6 +286,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     check(req.me?.active, "سجّل الدخول أولًا", 401);
     next();
   });
+  app.get("/api/pulse", (_req, res) => res.json({ v: boot + writes }));
   app.get("/api/queue", (req, res) => {
     check(["admin", "coordinator"].includes(req.me.role), denied, 403);
     res.json(
@@ -253,6 +307,13 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       mime: file.mime,
       data: Buffer.from(file.content).toString("base64"),
     });
+  });
+  app.post("/api/order", (req, res) => {
+    check(["admin", "coordinator"].includes(req.me.role), denied, 403);
+    const o = { id: Number(req.body?.id) };
+    check(one("SELECT 1 FROM orders WHERE id=?", o.id), "الطلب غير موجود", 404);
+    flow.read(o, true, false);
+    res.json({ case: o.case, since: o.since, chat: chat.thread(o.id) });
   });
   app.get("/api/data", (req, res) => {
     const u = req.me,
@@ -278,8 +339,8 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       "SELECT " +
         (fin
           ? "id,bank,status,fee,direction,created,version"
-          : "id,bank,status,hospital,blood,units,created,version,owner") +
-        (a ? ",hospital,blood,units,owner" : "") +
+          : "id,bank,status,hospital,blood,units,created,version,owner,parent") +
+        (a ? ",hospital,blood,units,owner,parent" : "") +
         (fin && !a ? "" : ",ar,en,variant_ar,variant_en,type_id") +
         (ops
           ? ",doctor,requester,relationship,phone,donors,lang,wa,consent,source"
@@ -291,12 +352,16 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
       ...(ops || fin ? [] : staff ? [u.bank, u.bank] : [u.id]),
     );
     if (!staff && (!fin || a)) for (const o of orders) o.client = client.summary(o.id, o.owner === u.id);
-    if (ops) for (const o of orders) o.chat = chat.thread(o.id);
+    // The full file of an old finished request is fetched when someone opens it.
+    let finished = 0;
+    if (ops) for (const o of orders) o.brief = ["done", "cancelled"].includes(o.status) && ++finished > 50;
+    if (ops) for (const o of orders) if (!o.brief) o.chat = chat.thread(o.id);
     if (!fin || a) for (const o of orders) flow.read(o, ops, staff);
     else
       for (const o of orders)
         o.stage = one("SELECT stage FROM cases WHERE oid=?", o.id)?.stage;
     res.json({
+      v: boot + writes,
       config: ops ? flow.config() : null,
       me: u,
       whatsapp: contactNumber(),
@@ -311,6 +376,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         : [],
       audit: a ? all("SELECT * FROM audit ORDER BY id DESC LIMIT 200") : [],
       payments: fin ? all("SELECT * FROM payments ORDER BY id DESC") : [],
+      ...work.report(u),
       donors: ops ? donation.report() : staff ? { donors: [], donations: donation.forCenter(u.bank) } : null,
       billing: ops ? client.billing() : null,
       clients: fin ? client.report() : null,
@@ -426,7 +492,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           allow("admin", "coordinator");
           check(sectors.includes(d.sector) || d.sector === "general", "اختر القطاع");
           check(sources.includes(d.source) && d.source !== "web", "اختر مصدر الطلب");
-          target = run(
+          target = repeated(optional(d.service, 90) || "استفسار عام", phoneNumber(d.phone), optional(d.message, 1000), 2) || run(
             "INSERT INTO inquiries(owner,service,name,phone,message,sector,source,author,status,updated) VALUES(NULL,?,?,?,?,?,?,?,'new',datetime('now'))",
             optional(d.service, 90) || "استفسار عام",
             str(d.name),
@@ -440,17 +506,32 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
         } else if (act === "inquiryStatus") {
           allow("admin", "coordinator");
           check(statuses.includes(d.status), "اختر الحالة");
-          check(one("SELECT id FROM inquiries WHERE id=?", id), "الطلب غير موجود", 404);
+          const q = one("SELECT * FROM inquiries WHERE id=?", id);
+          check(q, "الطلب غير موجود", 404);
+          check(d.status !== "lost" || optional(d.note, 1000), "اكتب سبب عدم إتمام الطلب");
+          const over = ["done", "lost"].includes(d.status);
+          if (over) work.closeInquiry(id, u);
+          const move = d.sector && d.sector !== (q.sector || "general");
+          if (move) {
+            check(sectors.includes(d.sector) || d.sector === "general", "اختر القطاع");
+            check(!one("SELECT 1 FROM jobs WHERE inquiry=? AND status IN ('sent','offered','agreed')", id), "الطلب عند مقدم خدمة. اسحبه قبل تغيير القطاع", 409);
+          }
           run(
-            "UPDATE inquiries SET status=?,done=?,note=coalesce(?,note),updated=datetime('now') WHERE id=?",
+            "UPDATE inquiries SET status=?,done=?,sector=?,note=coalesce(?,note),updated=datetime('now') WHERE id=?",
             d.status,
-            Number(d.status === "done"),
+            Number(over),
+            move ? (d.sector === "general" ? null : d.sector) : q.sector,
             optional(d.note, 1000),
             id,
           );
           detail = d.status;
+        } else if (work.acts.includes(act)) {
+          const r = work.act(act, id, d, u);
+          target = r.target;
+          detail = r.detail || "";
         } else if (act === "resolve") {
           allow("admin", "coordinator");
+          work.closeInquiry(id, u);
           run("UPDATE inquiries SET done=1,status='done',updated=datetime('now') WHERE id=?", id);
         } else if (act === "user") {
           admin();
@@ -470,15 +551,16 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
             "البريد مستخدم في حساب آخر",
           );
           run(
-            "UPDATE users SET name=?,email=?,role=?,bank=? WHERE id=?",
+            "UPDATE users SET name=?,email=?,role=?,bank=?,provider=? WHERE id=?",
             str(d.name),
             mail,
             role,
-            role === "bank" ? activeBank().id : null,
+            ...(self ? [t.bank, t.provider] : workplace(d, role)),
             id,
           );
           detail = role;
-          if (!self && (role !== t.role || mail !== t.email))
+          const now = user(id);
+          if (!self && (role !== t.role || mail !== t.email || now.bank !== t.bank || now.provider !== t.provider))
             run("DELETE FROM sessions WHERE uid=?", id);
         } else if (act === "resetPassword") {
           admin();
@@ -509,9 +591,9 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           } else {
             check(roles.includes(d.role));
             run(
-              "UPDATE users SET role=?,bank=? WHERE id=?",
+              "UPDATE users SET role=?,bank=?,provider=? WHERE id=?",
               d.role,
-              d.role === "bank" ? activeBank().id : null,
+              ...workplace(d, d.role),
               id,
             );
             detail = d.role;
@@ -584,6 +666,9 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
           check(clientMethods.includes(d.method));
           client.add(id, cents(d.amount), d.method, str(d.ref, 64), u.id);
           return { ok: true, id };
+        } else if (act === "clientRefund") {
+          allow("admin", "finance");
+          detail = "AK-" + client.refund(id, u, str(d.ref, 64));
         } else if (["clientApprove", "clientReject"].includes(act)) {
           allow("admin", "finance");
           detail = "AK-" + client.review(id, u, act === "clientApprove");
@@ -659,19 +744,24 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
             allow("admin", "bank");
             check(o.bank && (a || u.bank === o.bank), denied, 403);
           }
-          if (["route", "accept", "decline", "finish", "cancel"].includes(act))
+          if (["route", "accept", "decline", "withdraw", "finish", "cancel"].includes(act))
             flow.change(o, u, d);
           let next,
             b = bank(o.bank);
           if (act === "cancel") {
-            check(o.owner === u.id || a, denied, 403);
-            check(["waiting", "declined"].includes(o.status));
+            const ops = a || u.role === "coordinator";
+            check(o.owner === u.id || ops, denied, 403);
+            // After a center accepted, only the team can call it off, and says why.
+            check(["waiting", "declined"].includes(o.status) || (ops && o.status === "accepted"));
+            if (o.status === "accepted") str(d.note, 400);
+            client.cancelled(o);
             next = "cancelled";
           } else if (act === "route") {
             allow("coordinator", "admin");
             check(["waiting", "declined"].includes(o.status));
             b = activeBank();
-            check(b.id !== o.bank);
+            // A center that could not supply may have stock again later.
+            check(b.id !== o.bank || o.status === "declined", "الطلب عند هذا المركز بالفعل");
             next = "waiting";
           } else {
             allow("admin", "bank", "coordinator");
@@ -680,7 +770,11 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
               denied,
               403,
             );
-            if (act === "finish") {
+            if (act === "withdraw") {
+              check(o.status === "accepted");
+              str(d.note, 400);
+              next = "declined";
+            } else if (act === "finish") {
               check(o.status === "accepted");
               next = "done";
               if (o.fee) {
@@ -699,7 +793,10 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
                 o.status === "waiting" && ["accept", "decline"].includes(act),
               );
               next = act === "accept" ? "accepted" : "declined";
-              if (act === "accept") client.accepted(o);
+              if (act === "accept") {
+                client.accepted(o);
+                if (d.units !== undefined && d.units !== "") split(o, d.units, u);
+              }
             }
           }
           run(

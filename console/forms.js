@@ -8,8 +8,8 @@ export const esc = (s) =>
 
 export const field = (name, label, attrs = "", hint = "") =>
   `<label class="field"><span>${label}</span><input name="${name}" ${attrs}>${hint ? `<small>${hint}</small>` : ""}</label>`;
-export const area = (name, label, attrs = "") =>
-  `<label class="field"><span>${label}</span><textarea name="${name}" ${attrs}></textarea></label>`;
+export const area = (name, label, attrs = "", value = "", hint = "") =>
+  `<label class="field"><span>${label}</span><textarea name="${name}" ${attrs}>${esc(value)}</textarea>${hint ? `<small>${hint}</small>` : ""}</label>`;
 // Options as an object, or as [value, label] pairs when order matters (numeric ids).
 export const select = (name, label, options, selected = "", attrs = "required") =>
   `<label class="field"><span>${label}</span><select name="${name}" ${attrs}>${(Array.isArray(options) ? options : Object.entries(options))

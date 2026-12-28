@@ -48,9 +48,14 @@ import {
   WandSparkles,
   Pencil,
   Wallet,
+  Store,
+  ChartColumn,
+  History,
 } from "lucide";
 import { field, area, select, sheetForm, inlineForm, password, preparePhoto, prepareLogo, encodeFile } from "./forms.js";
 import { bloodTools } from "./blood.js";
+import { jobTools } from "./jobs.js";
+import { reportTools } from "./reports.js";
 import "./style.css";
 
 /* ---------- language ---------- */
@@ -116,6 +121,7 @@ const roles = {
   member: t("مستخدم", "Member"),
   coordinator: t("منسق", "Coordinator"),
   bank: t("موظف مركز", "Center staff"),
+  provider: t("تاجر أو مقدم خدمة", "Merchant or provider"),
   finance: t("محاسب", "Finance"),
   admin: t("مدير", "Admin"),
 };
@@ -157,6 +163,26 @@ const auditText = {
   clientPay: t("تسجيل دفعة عميل", "Client payment recorded"),
   clientApprove: t("اعتماد دفعة عميل", "Client payment approved"),
   clientReject: t("رفض دفعة عميل", "Client payment rejected"),
+  clientRefund: t("رد مبلغ لعميل", "Client refunded"),
+  withdraw: t("تعذّر التوفير بعد القبول", "Accepted request fell through"),
+  case: t("إجراء على طلب دم", "Blood request step"),
+  chat: t("رد على عميل في التطبيق", "Reply to a client in the app"),
+  record: t("تسجيل طلب يدوي", "Request recorded by staff"),
+  inquiryStatus: t("تحديث حالة طلب", "Request status updated"),
+  document: t("فتح مستند", "Document opened"),
+  saveProduct: t("تعديل مكون دم", "Component edited"),
+  toggleProduct: t("تغيير حالة مكون دم", "Component status changed"),
+  addOption: t("إضافة مواصفة", "Specification added"),
+  toggleOption: t("تغيير حالة مواصفة", "Specification status changed"),
+  provider: t("حفظ بيانات مقدم خدمة", "Provider saved"),
+  toggleProvider: t("تغيير حالة مقدم خدمة", "Provider status changed"),
+  jobSend: t("إرسال طلب لمقدم خدمة", "Request sent to a provider"),
+  jobOffer: t("عرض سعر", "Offer made"),
+  jobAgree: t("اتفاق مع عميل", "Offer agreed"),
+  jobDone: t("تنفيذ خدمة", "Service completed"),
+  jobDecline: t("اعتذار مقدم خدمة", "Provider declined"),
+  jobCancel: t("سحب طلب من مقدم خدمة", "Request withdrawn from a provider"),
+  jobNote: t("رسالة بخصوص طلب", "Message about a request"),
 };
 
 /* ---------- api ---------- */
@@ -170,6 +196,7 @@ async function api(path, body) {
         Authorization: "Bearer " + (sessionStorage.aekrKey || ""),
       },
       body: body ? JSON.stringify(body) : undefined,
+      signal: AbortSignal.timeout(body?.file ? 90000 : 25000),
     });
   } catch {
     throw Error(t("تعذر الاتصال بالخادم", "Can't reach the server"));
@@ -183,7 +210,7 @@ async function api(path, body) {
     sessionStorage.removeItem("aekrKey");
     state.me = null;
   }
-  if (!r.ok) throw Error(tr(data.error || "") || t("تعذر إتمام الطلب", "Request failed"));
+  if (!r.ok) throw Object.assign(Error(tr(data.error || "") || t("تعذر إتمام الطلب", "Request failed")), { status: r.status });
   return data;
 }
 
@@ -195,15 +222,15 @@ async function load() {
     data.me.role === "admin" ? await Promise.all([api("testimonials/all"), api("partners")]) : [[], []];
   Object.assign(state, { me: data.me, data, stories, partners });
 }
-const team = ["admin", "coordinator", "bank", "finance"];
+const team = ["admin", "coordinator", "bank", "provider", "finance"];
 const isAdmin = () => state.me?.role === "admin";
 
 /* ---------- derived ---------- */
 // Older rows only had a service name and a done flag; newer ones carry their own sector and status.
 const inquiries = () =>
-  state.data.inquiries.map((q) => ({ ...q, sector: q.sector || sectorOf(q.service), status: q.status || (q.done ? "done" : "new"), done: q.status ? q.status === "done" : q.done }));
+  state.data.inquiries.map((q) => ({ ...q, sector: q.sector || sectorOf(q.service), status: q.status || (q.done ? "done" : "new"), done: Boolean(q.done) }));
 const sourceName = { web: t("الموقع", "Website"), phone: t("مكالمة", "Phone call"), whatsapp: t("واتساب", "WhatsApp"), visit: t("زيارة", "Visit"), email: t("بريد", "Email") };
-const statusName = { new: [t("جديد", "New"), "warn"], progress: [t("جاري المتابعة", "In progress"), "info"], done: [t("تم", "Done"), "good"] };
+const statusName = { new: [t("جديد", "New"), "warn"], progress: [t("جاري المتابعة", "In progress"), "info"], done: [t("تم", "Done"), "good"], lost: [t("لم يتم", "Not completed"), "mute"] };
 const statusPill = (q) => pill(...statusName[q.status]);
 const telLink = (p) => "+" + String(p).replace(/^\+/, "");
 const localPhone = (p) => (String(p).startsWith("20") ? "0" + String(p).slice(2) : "+" + p);
@@ -219,7 +246,7 @@ function sectorStats(key) {
     stories: st.filter((s) => s.active).length,
     storiesAll: st.length,
     waiting: orders.filter((o) => o.status === "waiting").length,
-    action: orders.filter((o) => o.status === "waiting" || blood.unanswered(o)).length,
+    action: orders.filter((o) => blood.needsMe(o)).length,
     messages: orders.filter(blood.unanswered).length,
     orders: orders.length,
   };
@@ -262,7 +289,7 @@ function inquiryRow(q) {
     <span class="avatar"${s ? ` style="--tint:${s.tint}"` : ""}>${initials(q.name, q.email)}</span>
     <span class="rowMain"><strong>${esc(q.name || q.email || t("زائر", "Visitor"))}</strong>
       <small>${esc(tr(q.service) || t("استفسار عام", "General inquiry"))} · ${sourceName[q.source || "web"]} · ${when(q.created)}</small></span>
-    ${statusPill(q)}
+    ${work.need(q) ? pill(...work.need(q)) : statusPill(q)}
     <span class="disclosure">${icon(forward, 18)}</span></button>`;
 }
 function storyRow(s) {
@@ -275,9 +302,17 @@ function storyRow(s) {
       <span aria-hidden="true"></span><span class="sr">${t("نشر", "Publish")}</span></label>
     <button class="iconButton danger" data-act="deleteTestimonial" data-id="${s.id}" data-confirm="${t("حذف هذه التجربة نهائيًا؟", "Delete this story permanently?")}" aria-label="${t("حذف", "Delete")}">${icon(Trash2, 18)}</button></div>`;
 }
-const list = (rows, fallback) => (rows.length ? `<div class="list">${rows.join("")}</div>` : fallback);
+// Long lists open a hundred at a time, so years of requests never freeze a phone.
+const list = (rows, fallback) => {
+  const max = state.ui.rows || 100;
+  return rows.length
+    ? `<div class="list">${rows.slice(0, max).join("")}</div>${rows.length > max ? `<button class="pillButton more" data-more>${t("عرض المزيد", "Show more")} (${num(rows.length - max)})</button>` : ""}`
+    : fallback;
+};
 const I = { Droplet, Hospital, Plus, Settings, Phone, FileDown, ArrowDownLeft, ArrowUpRight, Clock, Receipt, Printer, Search };
 const blood = bloodTools({ state, t, tr, en, num, when, icon, pill, list, empty, I, forward, segmented, section, largeTitle });
+const work = jobTools({ state, t, tr, en, num, when, icon, pill, list, empty, I: { ...I, Store, Inbox, Phone, UserPlus, Pencil, Handshake }, forward, segmented, section, largeTitle, sector, sectors: () => sectors, greeting: () => greeting() });
+const reports = reportTools({ state, t, tr, en, num, icon, list, empty, I: { Inbox, Droplet, Clock, Wallet, FileDown }, segmented, section, largeTitle, sector, sectors: () => sectors, inquiries: () => inquiries(), jobMoney: work.money, orderStatus: (o) => blood.statusText(o), inquiryStatus: (q) => statusName[q.status][0], source: (s) => sourceName[s || "web"] });
 const orderRow = (o) => blood.orderRow(o);
 
 /* ---------- pages ---------- */
@@ -292,12 +327,12 @@ function overview() {
     open = qs.filter((q) => !q.done),
     d = state.data,
     messages = d.orders.filter(blood.unanswered),
-    waiting = d.orders.filter((o) => o.status === "waiting" && !blood.unanswered(o)),
+    waiting = d.orders.filter((o) => blood.needsMe(o) && !blood.unanswered(o)).sort((a, b) => blood.late(b) - blood.late(a)),
     users = d.users.filter((u) => u.active).length,
     live = state.stories.filter((s) => s.active).length;
   const tiles = [
     [Inbox, t("طلبات تواصل مفتوحة", "Open inquiries"), open.length, "#inbox", open.length ? "warn" : ""],
-    [Droplet, t("طلبات دم بانتظار مركز", "Blood requests waiting"), waiting.length, "#sector/blood", waiting.length ? "bad" : ""],
+    [Droplet, t("طلبات دم تحتاج متابعة", "Blood requests needing action"), waiting.length + messages.length, "#sector/blood", waiting.length ? "bad" : ""],
     [Users, t("حسابات نشطة", "Active accounts"), users, "#users", ""],
     [MessageSquareQuote, t("تجارب منشورة", "Published stories"), live, "#content", ""],
   ]
@@ -323,21 +358,32 @@ function overview() {
   const attention = [
     ...messages.slice(0, 4).map(orderRow),
     ...waiting.slice(0, 4).map(orderRow),
-    ...open.slice(0, 6).map(inquiryRow),
+    ...[...open].sort((a, b) => Boolean(work.need(b)) - Boolean(work.need(a))).slice(0, 6).map(inquiryRow),
   ];
-  const activity = d.audit.slice(0, 8).map((a) => {
-    const who = d.users.find((u) => u.id === a.actor);
-    return `<div class="row static"><span class="avatar soft">${icon(Activity, 16)}</span>
-      <span class="rowMain"><strong>${auditText[a.act] || esc(a.act)}</strong><small>${esc(who?.name || who?.email || t("النظام", "System"))} · ${when(a.created)}</small></span></div>`;
-  });
+  const activity = d.audit.slice(0, 8).map(activityRow);
   return (
     largeTitle(greeting(), new Date().toLocaleDateString(locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" })) +
     `<div class="tiles">${tiles}</div>` +
     section(t("القطاعات", "Sectors"), `<div class="sectorGrid">${cards}</div>`) +
     `<div class="columns">` +
     section(t("يحتاج متابعة", "Needs attention"), list(attention, empty(Inbox, t("لا شيء ينتظرك الآن", "Nothing is waiting on you"), t("كل الطلبات تمت متابعتها.", "Every request has been handled.")))) +
-    section(t("آخر النشاط", "Recent activity"), list(activity, empty(Activity, t("لا يوجد نشاط بعد", "No activity yet")))) +
+    section(t("آخر النشاط", "Recent activity"), list(activity, empty(Activity, t("لا يوجد نشاط بعد", "No activity yet"))), `<a class="pillButton" href="#activity">${t("السجل كامل", "Full log")}</a>`) +
     `</div>`
+  );
+}
+
+function activityRow(a) {
+  const who = state.data.users.find((u) => u.id === a.actor);
+  return `<div class="row static"><span class="avatar soft">${icon(Activity, 16)}</span>
+    <span class="rowMain"><strong>${auditText[a.act] || esc(a.act)}${a.target ? ` <bdi class="muted" dir="ltr">#${num(a.target)}</bdi>` : ""}</strong><small>${esc(who?.name || who?.email || t("النظام أو زائر", "System or visitor"))} · ${when(a.created)}</small></span></div>`;
+}
+function activityPage() {
+  const who = Number(state.ui.auditWho || 0);
+  const rows = state.data.audit.filter((a) => !who || a.actor === who);
+  return (
+    largeTitle(t("سجل النشاط", "Activity log"), t("آخر 200 إجراء، ومين عمله وإمتى", "The last 200 actions, who and when")) +
+    `<label class="search wide">${icon(Users, 17)}<select data-pick="auditWho" aria-label="${t("الشخص", "Person")}"><option value="">${t("كل الأشخاص", "Everyone")}</option>${state.data.users.filter((u) => u.role !== "member").map((u) => `<option value="${u.id}" ${u.id === who ? "selected" : ""}>${esc(u.name || u.email)}</option>`).join("")}</select></label>` +
+    list(rows.map(activityRow), empty(History, t("لا يوجد نشاط", "No activity")))
   );
 }
 
@@ -362,7 +408,7 @@ function sectorPage(key) {
   const tabs = [
     ...(isBlood
       ? [["orders", t("طلبات الدم", "Requests")], ["donors", t("المتبرعون", "Donors")], ["centers", t("المراكز", "Centers")], ["products", t("المكونات", "Components")], ["requestSettings", t("إعدادات الطلب", "Request form")]]
-      : [["requests", t("طلبات التواصل", "Inquiries")]]),
+      : [["requests", t("الطلبات", "Requests")], ["providers", t("مقدمو الخدمة", "Providers")]]),
     ["services", t("الخدمات", "Services")],
     ["stories", t("تجارب العملاء", "Stories")],
   ];
@@ -370,7 +416,7 @@ function sectorPage(key) {
   const stats = (
     isBlood
       ? [[t("بانتظار مركز", "Waiting"), st.waiting], [t("كل الطلبات", "All requests"), st.orders], [t("مراكز نشطة", "Active centers"), state.data.banks.filter((b) => b.active).length], [t("تجارب منشورة", "Live stories"), st.stories]]
-      : [[t("طلبات مفتوحة", "Open"), st.open], [t("تم التواصل", "Resolved"), st.done], [t("الخدمات", "Services"), s.items.length], [t("تجارب منشورة", "Live stories"), st.stories]]
+      : [[t("طلبات مفتوحة", "Open"), st.open], [t("تم التواصل", "Resolved"), st.done], [t("مقدمو خدمة نشطون", "Active providers"), state.data.providers.filter((p) => p.active && p.sector === key).length], [t("تجارب منشورة", "Live stories"), st.stories]]
   )
     .map(([l, n]) => `<div><strong>${num(n)}</strong><span>${l}</span></div>`)
     .join("");
@@ -381,7 +427,8 @@ function sectorPage(key) {
       [...qs.filter((q) => !q.done), ...qs.filter((q) => q.done)].map(inquiryRow),
       empty(Inbox, t("لا توجد طلبات تواصل لهذا القطاع بعد", "No inquiries for this sector yet"), t("تظهر هنا طلبات الزوار عند الضغط على «تواصل مع الإدارة» في صفحة القطاع.", "Visitors' requests appear here when they tap “Contact management” on the sector page.")),
     );
-  } else if (tab === "orders") body = blood.ordersTab();
+  } else if (tab === "providers") body = work.providersTab(key);
+  else if (tab === "orders") body = blood.ordersTab();
   else if (tab === "donors") body = blood.donorsTab();
   else if (tab === "centers") body = blood.centersTab();
   else if (tab === "products") body = blood.productsTab();
@@ -420,7 +467,7 @@ function inboxPage() {
     .join("");
   return (
     largeTitle(t("الوارد", "Inbox"), t("كل الطلبات من كل القطاعات وكل القنوات", "Every request from every sector and channel"), recordButton()) +
-    `<div class="toolbar">${segmented("inbox", [["open", t("مفتوحة", "Open")], ["done", t("تم التواصل", "Resolved")], ["all", t("الكل", "All")]], f)}
+    `<div class="toolbar">${segmented("inbox", [["open", t("مفتوحة", "Open")], ["done", t("مقفولة", "Closed")], ["all", t("الكل", "All")]], f)}
      <label class="search">${icon(Search, 17)}<input type="search" data-search="inboxSearch" value="${esc(state.ui.inboxSearch || "")}" placeholder="${t("ابحث بالاسم أو الهاتف أو الخدمة", "Search name, phone or service")}"></label></div>
      <div class="chips">${chips}</div>` +
     list(qs.map(inquiryRow), empty(Inbox, f === "open" ? t("لا توجد طلبات مفتوحة", "No open inquiries") : t("لا توجد نتائج", "No results")))
@@ -492,18 +539,24 @@ function opsOverview() {
   )
     .map(([Ic, label, n, tone]) => `<a class="tile ${n ? tone : ""}" href="#requests"><span class="tileIcon">${icon(Ic, 20)}</span><strong>${num(n)}</strong><span>${label}</span></a>`)
     .join("");
-  const queue = [...live].sort((a, b) => blood.unanswered(b) - blood.unanswered(a) || (a.case?.priority?.rank ?? 100) - (b.case?.priority?.rank ?? 100) || a.id - b.id).slice(0, 8);
+  const queue = [...live].sort((a, b) => blood.unanswered(b) - blood.unanswered(a) || blood.late(b) - blood.late(a) || (a.case?.priority?.rank ?? 100) - (b.case?.priority?.rank ?? 100) || a.id - b.id).slice(0, 8);
   return (
     largeTitle(greeting(), center ? `${esc(center.name)} · ${esc(center.city || "")}` : t("تنسيق طلبات الدم", "Blood request coordination")) +
     `<div class="tiles">${tiles}</div>` +
-    section(t("يحتاج متابعة الآن", "Needs attention now"), list(queue.map(orderRow), empty(Droplet, t("لا توجد طلبات مفتوحة", "No open requests"), t("ستظهر الطلبات الجديدة هنا فور وصولها.", "New requests appear here as soon as they arrive."))), `<a class="pillButton" href="#requests">${t("كل الطلبات", "All requests")}</a>`)
+    section(t("يحتاج متابعة الآن", "Needs attention now"), list(queue.map(orderRow), empty(Droplet, t("لا توجد طلبات مفتوحة", "No open requests"), t("ستظهر الطلبات الجديدة هنا فور وصولها.", "New requests appear here as soon as they arrive."))), `<a class="pillButton" href="#requests">${t("كل الطلبات", "All requests")}</a>`) +
+    (staff ? "" : section(t("طلبات القطاعات الأخرى", "Other sectors"), list(inquiries().filter((q) => !q.done).sort((a, b) => Boolean(work.need(b)) - Boolean(work.need(a))).slice(0, 6).map(inquiryRow), empty(Inbox, t("لا توجد طلبات مفتوحة", "No open requests"))), `<a class="pillButton" href="#inbox">${t("كل الوارد", "Full inbox")}</a>`))
   );
 }
 const requestsPage = () =>
   largeTitle(state.me.role === "bank" ? t("طلبات مركزك", "Your center's requests") : t("طلبات الدم", "Blood requests"), t("مرتبة حسب الاستعجال", "Sorted by urgency")) +
   (state.me.role === "coordinator" ? segmented("bloodView", [["orders", t("الطلبات", "Requests")], ["donors", t("المتبرعون", "Donors")]], state.ui.bloodView || "orders") : "") +
   (state.me.role === "coordinator" && state.ui.bloodView === "donors" ? blood.donorsTab() : blood.ordersTab());
-const centersPage = () => largeTitle(t("المراكز", "Centers"), t("المراكز المتاحة لتحويل الطلبات", "Centers available for routing")) + blood.centersTab();
+const centersPage = () => {
+  const view = state.ui.partnersView || "centers";
+  return largeTitle(t("المراكز والشركاء", "Centers and providers"), t("الجهات اللي بتستقبل طلبات العملاء", "Who client requests are sent to")) +
+    segmented("partnersView", [["centers", t("مراكز الدم", "Blood centers")], ["providers", t("التجار ومقدمو الخدمة", "Merchants and providers")]], view) +
+    `<div class="spaced">${view === "centers" ? blood.centersTab() : work.providersTab()}</div>`;
+};
 
 function settingsPage() {
   const me = state.me;
@@ -513,7 +566,9 @@ function settingsPage() {
     (isAdmin() ? section(
       t("الإدارة", "Manage"),
       `<div class="list"><a class="row" href="#content">${chip({ icon: MessageSquareQuote, tint: "#5e5ce6" })}<span class="rowMain"><strong>${t("المحتوى", "Content")}</strong><small>${t("تجارب العملاء والشركاء", "Client stories and partners")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a>
-      <a class="row" href="#finance">${chip({ icon: Wallet, tint: "#2fb15d" })}<span class="rowMain"><strong>${t("الحسابات", "Finance")}</strong><small>${t("الدفعات والكشوف", "Payments and statements")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a></div>`,
+      <a class="row" href="#finance">${chip({ icon: Wallet, tint: "#2fb15d" })}<span class="rowMain"><strong>${t("الحسابات", "Finance")}</strong><small>${t("الدفعات والكشوف", "Payments and statements")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a>
+      <a class="row" href="#reports">${chip({ icon: ChartColumn, tint: "#0a84ff" })}<span class="rowMain"><strong>${t("التقارير", "Reports")}</strong><small>${t("الأداء وتنزيل Excel", "Performance and Excel download")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a>
+      <a class="row" href="#activity">${chip({ icon: History, tint: "#8e8e93" })}<span class="rowMain"><strong>${t("سجل النشاط", "Activity log")}</strong><small>${t("مين عمل إيه وإمتى", "Who did what, and when")}</small></span><span class="disclosure">${icon(forward, 18)}</span></a></div>`,
     ) +
     section(
       t("التواصل", "Contact"),
@@ -558,8 +613,9 @@ function inquirySheet(id) {
       ${q.email ? `<a class="secondary" href="mailto:${esc(q.email)}?subject=${subject}">${icon(Mail, 18)} ${t("مراسلة بالبريد", "Email")}</a>` : ""}
       ${q.sector === "blood" && q.status !== "done" ? `<a class="secondary" href="/#new">${icon(Droplet, 18)} ${t("تحويله لطلب دم كامل", "Turn into a full blood request")}</a>` : ""}
     </div>
+    ${work.inquirySection(q)}
     <h3 class="sheetHead3">${t("تحديث الحالة", "Update status")}</h3>
-    ${inlineForm("inquiryStatus", select("status", t("الحالة", "Status"), Object.fromEntries(Object.entries(statusName).map(([k, [l]]) => [k, l])), q.status) + area("note", t("ملاحظة (اختياري)", "Note (optional)"), 'maxlength="1000" rows="2"'), t("حفظ", "Save"), { id: q.id, reopen: "inquiry:" + q.id, tone: "primary" })}`;
+    ${inlineForm("inquiryStatus", select("status", t("الحالة", "Status"), Object.fromEntries(Object.entries(statusName).map(([k, [l]]) => [k, l])), q.status) + select("sector", t("القطاع", "Sector"), [...sectors.map((x) => [x.key, x.name]), ["general", t("استفسار عام", "General inquiry")]], q.sector) + area("note", t("ملاحظة (مطلوبة لو الطلب لم يتم)", "Note (needed if it was not completed)"), 'maxlength="1000" rows="2"'), t("حفظ", "Save"), { id: q.id, reopen: "inquiry:" + q.id, tone: "primary" })}`;
 }
 function userSheet(id) {
   const u = state.data.users.find((x) => x.id === id);
@@ -569,6 +625,7 @@ function userSheet(id) {
     <dl class="facts"><div><dt>${t("الدور", "Role")}</dt><dd>${roles[u.role] || esc(u.role)}</dd></div>
     <div><dt>${t("الحالة", "Status")}</dt><dd>${u.active ? t("نشط", "Active") : t("موقوف", "Suspended")}</dd></div>
     ${u.bank ? `<div><dt>${t("المركز", "Center")}</dt><dd>${esc(state.data.banks.find((b) => b.id === u.bank)?.name || "")}</dd></div>` : ""}
+    ${u.provider ? `<div><dt>${t("النشاط", "Business")}</dt><dd>${esc(state.data.providers.find((p) => p.id === u.provider)?.name || "")}</dd></div>` : ""}
     <div><dt>${t("أُنشئ", "Created")}</dt><dd>${when(u.created)}</dd></div><div><dt>${t("آخر دخول", "Last sign-in")}</dt><dd>${when(u.last_login)}</dd></div>
     <div><dt>${t("جلسات مفتوحة", "Open sessions")}</dt><dd>${num(u.sessions)}</dd></div></dl>
     <div class="sheetActions"><button class="secondary" data-sheet="editUser" data-id="${u.id}">${icon(Pencil, 17)} ${t("تعديل البيانات", "Edit details")}</button>
@@ -581,8 +638,11 @@ function userSheet(id) {
 /* ---------- form sheets ---------- */
 const genButton = `<button type="button" class="textButton" data-generate>${icon(WandSparkles, 15)} ${t("توليد كلمة مرور قوية", "Generate a strong password")}</button>`;
 const passField = (label) => field("password", label, 'type="text" dir="ltr" minlength="12" maxlength="128" required autocomplete="new-password"', t("12 حرفًا على الأقل. انسخها وأرسلها لصاحب الحساب بطريقة آمنة.", "At least 12 characters. Copy it and share it with the person securely.")) + genButton;
-const bankChoices = () => [["", t("— لا يوجد —", "— None —")], ...state.data.banks.filter((b) => b.active).map((b) => [b.id, b.name])];
-const bankHint = `<p class="hint">${t("المركز مطلوب فقط لدور «موظف مركز».", "A center is only needed for the Center staff role.")}</p>`;
+const bankChoices = () => [["", t("اختر المركز", "Choose a center")], ...state.data.banks.filter((b) => b.active).map((b) => [b.id, b.name])];
+// Only the choice that fits the role is shown (and sent).
+const workplaceFields = (role, bank = "", provider = "") =>
+  `<div data-for="bank" ${role === "bank" ? "" : "hidden"}>${select("bank", t("المركز", "Center"), bankChoices(), bank, role === "bank" ? "required" : "disabled")}</div>` +
+  `<div data-for="provider" ${role === "provider" ? "" : "hidden"}>${select("provider", t("التاجر أو مقدم الخدمة", "Merchant or provider"), [["", t("اختر", "Choose")], ...state.data.providers.filter((p) => p.active).map((p) => [p.id, `${p.name} · ${sector(p.sector)?.name}`])], provider, role === "provider" ? "required" : "disabled")}</div>`;
 const forms = {
   record: (_id, el) => {
     const chosen = el?.dataset.sector || "";
@@ -599,10 +659,10 @@ const forms = {
       `<p class="hint">${t("طلب الدم؟ سجّله هنا للمتابعة، أو افتح", "A blood request? Record it here, or open")} <a href="/#new">${t("نموذج طلب الدم الكامل", "the full blood form")}</a> ${t("علشان يمشي على المنسق والمراكز.", "so it goes through coordinators and centers.")}</p>`,
       t("تسجيل الطلب", "Record request"));
   },
-  newUser: () =>
+  newUser: (_id, el) =>
     sheetForm("user", t("مستخدم جديد", "New person"),
       field("name", t("الاسم", "Name"), "required maxlength=128") + field("email", t("البريد الإلكتروني", "Email"), 'type="email" dir="ltr" required maxlength=128') +
-      passField(t("كلمة المرور", "Password")) + select("role", t("الدور", "Role"), roles, "member") + select("bank", t("المركز", "Center"), bankChoices(), "", "") + bankHint,
+      passField(t("كلمة المرور", "Password")) + select("role", t("الدور", "Role"), roles, el?.dataset.provider ? "provider" : "member") + workplaceFields(el?.dataset.provider ? "provider" : "member", "", el?.dataset.provider),
       t("إنشاء الحساب", "Create account")),
   editUser: (id) => {
     const u = state.data.users.find((x) => x.id === id);
@@ -610,7 +670,7 @@ const forms = {
     return sheetForm("editUser", esc(u.name || u.email),
       field("name", t("الاسم", "Name"), `required maxlength=128 value="${esc(u.name)}"`) + field("email", t("البريد الإلكتروني", "Email"), `type="email" dir="ltr" required maxlength=128 value="${esc(u.email)}"`) +
       (self ? `<p class="hint">${t("لا يمكنك تغيير دور حسابك.", "You can't change your own role.")}</p>` + `<input type="hidden" name="role" value="${u.role}">` : select("role", t("الدور", "Role"), roles, u.role)) +
-      select("bank", t("المركز", "Center"), bankChoices(), u.bank || "", "") + bankHint,
+      (self ? "" : workplaceFields(u.role, u.bank || "", u.provider || "")),
       t("حفظ", "Save"), { id: u.id, reopen: "user:" + u.id, note: self ? "" : t("تغيير الدور أو البريد يُخرج المستخدم من كل الأجهزة.", "Changing the role or email signs the person out everywhere.") });
   },
   resetPassword: (id) => {
@@ -638,6 +698,8 @@ const forms = {
       `<label class="check"><input type="checkbox" name="clear" data-preview="logo"><span>${t("إزالة الخلفية البيضاء", "Remove white background")}</span></label><div class="preview" aria-live="polite"></div>`,
       t("إضافة الشريك", "Add partner")),
   center: (id) => blood.centerSheet(id),
+  provider: (id, el) => work.providerForm(id, el),
+  refund: (id) => blood.refundSheet(id),
   product: (id) => blood.productSheet(id),
   pay: (id) => blood.paySheet(id),
   clientPay: (id) => blood.clientPaySheet(id),
@@ -645,7 +707,7 @@ const forms = {
   donorMatch: (id) => blood.matchSheet(id),
   config: (_, el) => blood.configSheet(el.dataset.group, el.dataset.item),
 };
-const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), donor: (id) => blood.donorSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id) };
+const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), donor: (id) => blood.donorSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id), job: (id) => work.jobSheet(id), provider: (id) => work.providerSheet(id) };
 
 /* ---------- shell ---------- */
 const root = document.querySelector("#console");
@@ -657,20 +719,27 @@ const admin = () => [
   ["users", Users, t("المستخدمون", "People")],
   ["content", MessageSquareQuote, t("المحتوى", "Content")],
   ["finance", Wallet, t("الحسابات", "Finance")],
+  ["reports", ChartColumn, t("التقارير", "Reports")],
+  ["activity", History, t("سجل النشاط", "Activity log")],
   ["settings", Settings, t("الإعدادات", "Settings")],
 ];
 // What each role sees. Admins get everything; the team gets their own work only.
 const teamNav = {
   coordinator: [
     ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
-    ["requests", Droplet, t("طلبات الدم", "Blood requests"), () => state.data.orders.filter((o) => (!o.bank && o.status === "waiting") || blood.unanswered(o)).length],
+    ["requests", Droplet, t("طلبات الدم", "Blood requests"), () => state.data.orders.filter((o) => blood.needsMe(o)).length],
     ["inbox", Inbox, t("الوارد", "Inbox"), () => inquiries().filter((q) => !q.done).length],
-    ["centers", Hospital, t("المراكز", "Centers")],
+    ["centers", Hospital, t("الشركاء", "Partners")],
     ["settings", Settings, t("الإعدادات", "Settings")],
   ],
   bank: [
     ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
-    ["requests", Droplet, t("طلبات المركز", "Center requests"), () => state.data.orders.filter((o) => o.status === "waiting").length],
+    ["requests", Droplet, t("طلبات المركز", "Center requests"), () => state.data.orders.filter((o) => blood.needsMe(o)).length],
+    ["settings", Settings, t("الإعدادات", "Settings")],
+  ],
+  provider: [
+    ["overview", LayoutDashboard, t("نظرة عامة", "Overview")],
+    ["requests", Inbox, t("الطلبات", "Requests"), () => work.waiting()],
     ["settings", Settings, t("الإعدادات", "Settings")],
   ],
   finance: [
@@ -699,7 +768,8 @@ function teamShell(r) {
   const tabbar = `<nav class="tabbar" aria-label="${t("التنقل", "Navigation")}">${items
     .map(([k, I, l, b]) => `<a href="#${k}" ${r === k ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
     .join("")}</nav>`;
-  const page = r === "requests" ? requestsPage() : r === "inbox" ? inboxPage() : r === "centers" ? centersPage() : r === "finance" ? blood.financePage() : r === "settings" ? settingsPage() : opsOverview();
+  const merchant = state.me.role === "provider";
+  const page = r === "requests" ? (merchant ? work.page() : requestsPage()) : r === "inbox" ? inboxPage() : r === "centers" ? centersPage() : r === "finance" ? blood.financePage() : r === "settings" ? settingsPage() : merchant ? work.home() : opsOverview();
   return `${side}<div class="stage"><header class="bar"><strong class="barTitle">${esc(titles[r] || "")}</strong>
     <button class="iconButton" data-refresh aria-label="${t("تحديث البيانات", "Refresh data")}" title="${t("تحديث", "Refresh")}">${icon(RefreshCw, 18)}</button></header>
     <main class="page" id="page">${page}</main></div>${tabbar}`;
@@ -729,12 +799,12 @@ function shell() {
     ["settings", Settings, t("الإعدادات", "Settings")],
   ];
   const tabbar = `<nav class="tabbar" aria-label="${t("التنقل", "Navigation")}">${tabs
-    .map(([k, I, l, b]) => `<a href="#${k}" ${r === k || (k === "sectors" && r === "sector") || (k === "settings" && ["content", "finance"].includes(r)) ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
+    .map(([k, I, l, b]) => `<a href="#${k}" ${r === k || (k === "sectors" && r === "sector") || (k === "settings" && ["content", "finance", "reports", "activity"].includes(r)) ? 'aria-current="page"' : ""}>${icon(I, 22)}<span>${l}</span>${b ? `<i class="badge">${num(b)}</i>` : ""}</a>`)
     .join("")}</nav>`;
   const page =
-    r === "sector" ? sectorPage(key) : r === "sectors" ? sectorsPage() : r === "inbox" ? inboxPage() : r === "users" ? usersPage() : r === "content" ? contentPage() : r === "settings" ? settingsPage() : r === "finance" ? blood.financePage() : overview();
+    r === "sector" ? sectorPage(key) : r === "sectors" ? sectorsPage() : r === "inbox" ? inboxPage() : r === "users" ? usersPage() : r === "content" ? contentPage() : r === "settings" ? settingsPage() : r === "finance" ? blood.financePage() : r === "reports" ? reports.page() : r === "activity" ? activityPage() : overview();
   const compact =
-    r === "sector" ? sector(key)?.name : { overview: t("نظرة عامة", "Overview"), sectors: t("القطاعات", "Sectors"), inbox: t("الوارد", "Inbox"), users: t("المستخدمون", "People"), content: t("المحتوى", "Content"), settings: t("الإعدادات", "Settings"), finance: t("الحسابات", "Finance") }[r] || t("نظرة عامة", "Overview");
+    r === "sector" ? sector(key)?.name : { overview: t("نظرة عامة", "Overview"), sectors: t("القطاعات", "Sectors"), inbox: t("الوارد", "Inbox"), users: t("المستخدمون", "People"), content: t("المحتوى", "Content"), settings: t("الإعدادات", "Settings"), finance: t("الحسابات", "Finance"), reports: t("التقارير", "Reports"), activity: t("سجل النشاط", "Activity log") }[r] || t("نظرة عامة", "Overview");
   return `${side}<div class="stage"><header class="bar"><strong class="barTitle">${esc(compact || "")}</strong>
     <button class="iconButton" data-refresh aria-label="${t("تحديث البيانات", "Refresh data")}" title="${t("تحديث", "Refresh")}">${icon(RefreshCw, 18)}</button></header>
     <main class="page" id="page">${page}</main></div>${tabbar}`;
@@ -746,6 +816,8 @@ function render() {
   if (!team.includes(state.me.role)) return notAdmin();
   root.className = "app";
   root.innerHTML = shell();
+  known = waitingOnMe();
+  document.title = known ? `(${num(known)}) ${pageTitle}` : pageTitle;
   // Large title collapses into the material bar once it scrolls under it.
   observer?.disconnect();
   const title = root.querySelector(".largeTitle"),
@@ -934,20 +1006,46 @@ const done = {
   clientPay: t("أُرسل المبلغ للمراجعة", "Payment sent for review"),
   clientApprove: t("تم اعتماد دفعة العميل", "Client payment approved"),
   clientReject: t("تم رفض دفعة العميل", "Client payment rejected"),
+  clientRefund: t("تم تسجيل رد المبلغ", "Refund recorded"),
+  withdraw: t("رجع الطلب للبحث عن مركز آخر", "The request is back for another center"),
+  provider: t("تم حفظ مقدم الخدمة", "Provider saved"),
+  toggleProvider: t("تم تحديث حالة مقدم الخدمة", "Provider status updated"),
+  jobSend: t("أُرسل الطلب لمقدم الخدمة", "Sent to the provider"),
+  jobOffer: t("تم إرسال العرض", "Offer sent"),
+  jobAgree: t("تم تسجيل الاتفاق", "Agreement recorded"),
+  jobDone: t("تم تسجيل التنفيذ", "Marked as completed"),
+  jobDecline: t("تم تسجيل الاعتذار", "Declined"),
+  jobCancel: t("تم سحب الطلب", "Request withdrawn"),
+  jobNote: t("تم إرسال الرسالة", "Message sent"),
 };
+// The action is already saved by now: a failed reload must not look like a
+// failed action, or people do it twice.
+async function reload(message) {
+  try {
+    await load();
+    render();
+    say(message);
+  } catch {
+    if (!state.me) return expired();
+    say(t("تم الحفظ، لكن تعذر تحديث الشاشة. اضغط تحديث.", "Saved, but the screen could not refresh. Tap refresh."), "bad");
+  }
+}
+function expired() {
+  closeSheet();
+  signIn(t("انتهت الجلسة. سجّل الدخول مرة أخرى.", "Your session ended. Sign in again."));
+}
 async function act(name, payload, control) {
   if (control) control.disabled = true;
   try {
     await api("action", { act: name, ...payload });
-    await load();
-    render();
-    say(done[name] || t("تم", "Done"));
-    return true;
   } catch (e) {
+    if (!state.me) return expired();
     say(e.message, "bad");
     if (control) control.disabled = false;
     return false;
   }
+  await reload(done[name] || t("تم", "Done"));
+  return true;
 }
 
 document.addEventListener("click", async (e) => {
@@ -971,6 +1069,13 @@ document.addEventListener("click", async (e) => {
     return location.reload();
   }
   if (el.dataset.open) {
+    const old = el.dataset.open === "order" && state.data.orders.find((o) => o.id === Number(el.dataset.id) && o.brief);
+    if (old)
+      try {
+        Object.assign(old, await api("order", { id: old.id }), { brief: false });
+      } catch (err) {
+        return state.me ? say(err.message, "bad") : expired();
+      }
     const html = sheets[el.dataset.open]?.(Number(el.dataset.id));
     if (html) openSheet(html);
     return;
@@ -1001,7 +1106,22 @@ document.addEventListener("click", async (e) => {
     }
     return;
   }
+  if (el.matches("[data-more]")) {
+    state.ui.rows = (state.ui.rows || 100) + 200;
+    const y = scrollY;
+    render();
+    scrollTo(0, y);
+    return;
+  }
   if (el.matches("[data-print]")) return print();
+  if (el.matches("[data-csv]")) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([reports.csv()], { type: "text/csv;charset=utf-8" }));
+    a.download = `AEKR-${new Date().toLocaleDateString("en-CA")}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    return;
+  }
   if (el.dataset.segValue) {
     const seg = el.closest("[data-seg]");
     const [kind, key] = seg.dataset.seg.split(":");
@@ -1034,6 +1154,19 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("change", async (e) => {
   const box = e.target.closest("input[type=checkbox][data-act]");
   if (box) return act(box.dataset.act, { id: Number(box.dataset.id) }, box);
+  const pick = e.target.closest("[data-pick]");
+  if (pick) {
+    state.ui[pick.dataset.pick] = pick.value;
+    return render();
+  }
+  if (e.target.name === "role" && e.target.form) {
+    for (const box of e.target.form.querySelectorAll("[data-for]")) {
+      const on = box.dataset.for === e.target.value;
+      box.hidden = !on;
+      Object.assign(box.querySelector("select"), { disabled: !on, required: on });
+    }
+    return;
+  }
   // Live preview of the photo or logo exactly as it will be stored.
   const src = e.target.closest("[data-preview]");
   if (!src) return;
@@ -1091,9 +1224,8 @@ document.addEventListener("submit", async (e) => {
     if (file) data.file = file;
     delete data.clear;
     await api("action", { ...data, act: name, id: Number(f.dataset.id || 0), version: f.dataset.version });
-    await load();
-    render();
-    say(done[name] || t("تم الحفظ", "Saved"));
+    await reload(done[name] || t("تم الحفظ", "Saved"));
+    if (!state.me) return;
     if (f.closest(".sheet")) {
       const [kind, id] = (f.dataset.reopen || "").split(":");
       const again = kind && sheets[kind]?.(Number(id));
@@ -1101,26 +1233,79 @@ document.addEventListener("submit", async (e) => {
       else closeSheet();
     }
   } catch (err) {
+    if (!state.me) return expired();
     if (error) error.textContent = err.message;
     say(err.message, "bad");
     submit.disabled = false;
+    // Someone else moved this request first: show it as it is now.
+    if (err.status === 409 && f.dataset.reopen) {
+      await load().then(render).catch(() => {});
+      const [kind, id] = f.dataset.reopen.split(":");
+      const now = sheets[kind]?.(Number(id));
+      if (now) {
+        openSheet(now);
+        say(t("الطلب اتغيّر من حساب آخر. دي حالته الآن.", "Someone else changed this request. This is its current state."), "bad");
+      }
+    }
   }
 });
 addEventListener("keydown", (e) => {
   if (e.key === "Escape" && sheetOpen) closeSheet();
 });
 addEventListener("hashchange", () => {
+  delete state.ui.rows;
   closeSheet();
   render();
   scrollTo(0, 0);
 });
-// Keep the badges honest without a reload.
+// Work waiting on this person. A rise means something new arrived: say so out
+// loud, because an emergency at night must not wait for someone to look.
+function waitingOnMe() {
+  const { role } = state.me;
+  if (role === "provider") return work.waiting();
+  if (role === "finance") return [...state.data.payments, ...state.data.clients.payments].filter((p) => p.status === "pending").length;
+  const orders = state.data.orders.filter((o) => blood.needsMe(o)).length;
+  return role === "bank" ? orders : orders + inquiries().filter((q) => !q.done && (q.status === "new" || work.need(q))).length;
+}
+let known = null,
+  sound = null;
+addEventListener("pointerdown", () => (sound ??= new AudioContext()), { once: true });
+function ring() {
+  if (sound?.state !== "running") return;
+  for (const [at, hz] of [[0, 880], [0.18, 1175]]) {
+    const tone = sound.createOscillator(),
+      gain = sound.createGain(),
+      from = sound.currentTime + at;
+    tone.frequency.value = hz;
+    gain.gain.setValueAtTime(0.12, from);
+    gain.gain.exponentialRampToValueAtTime(0.001, from + 0.3);
+    tone.connect(gain).connect(sound.destination);
+    tone.start(from);
+    tone.stop(from + 0.32);
+  }
+}
+const pageTitle = document.title;
+function announce() {
+  const n = state.me && state.data ? waitingOnMe() : 0;
+  document.title = n ? `(${num(n)}) ${pageTitle}` : pageTitle;
+  if (known !== null && n > known && state.me) {
+    ring();
+    say(t("وصل جديد يحتاج متابعتك", "Something new needs you"));
+  }
+  known = state.me ? n : null;
+}
+// Keep the badges honest without a reload, even in a background tab.
 setInterval(() => {
-  if (state.me && document.visibilityState === "visible" && !sheetOpen) load().then(() => {
-    const active = document.activeElement?.matches?.("input") ? document.activeElement : null;
-    if (!active) render();
-  }).catch(() => {});
-}, 60000);
+  if (!state.me) return;
+  api("pulse").then(async ({ v }) => {
+    if (v !== state.data.v) {
+      await load();
+      announce();
+    }
+    const typing = document.activeElement?.matches?.("input, textarea, select");
+    if (!sheetOpen && !typing) render();
+  }).catch(() => !state.me && expired());
+}, 30000);
 
 root.innerHTML = `<div class="loading" aria-busy="true"><img src="/logo.webp" alt="AEKR Group" width="120" height="78"></div>`;
 if (sessionStorage.aekrKey) refresh();

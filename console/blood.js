@@ -20,15 +20,30 @@ export function bloodTools(c) {
     done: [t("اكتمل التنسيق", "Completed"), "good"],
     cancelled: [t("ملغي", "Cancelled"), "mute"],
   };
-  const payStatus = { pending: [t("قيد المراجعة", "Pending"), "warn"], approved: [t("معتمدة", "Approved"), "good"], rejected: [t("مرفوضة", "Rejected"), "bad"] };
+  const payStatus = { pending: [t("قيد المراجعة", "Pending"), "warn"], approved: [t("معتمدة", "Approved"), "good"], rejected: [t("مرفوضة", "Rejected"), "bad"], refunded: [t("رُدّت للعميل", "Refunded"), "mute"] };
   const methods = { نقدي: t("نقدي", "Cash"), "تحويل بنكي": t("تحويل بنكي", "Bank transfer"), "محفظة إلكترونية": t("محفظة إلكترونية", "Mobile wallet") };
   const clientWays = { instapay: t("إنستاباي", "InstaPay"), wallet: t("محفظة إلكترونية", "Mobile wallet"), cash: t("نقدي", "Cash") };
   const clientState = (k) =>
-    k.paid >= k.fee ? [t("مدفوعة", "Paid"), "good"] : k.pending ? [t("بانتظار المراجعة", "To review"), "warn"] : !k.due ? [t("بعد موافقة المركز", "After acceptance"), "mute"] : k.method === "cash" ? [t("اختار النقدي", "Chose cash"), "info"] : [t("لم تُدفع", "Unpaid"), "bad"];
+    k.refund ? [t("مطلوب ردها للعميل", "Refund due"), "bad"] : k.refunded ? [t("رُدّت للعميل", "Refunded"), "mute"] : k.paid >= k.fee ? [t("مدفوعة", "Paid"), "good"] : k.pending ? [t("بانتظار المراجعة", "To review"), "warn"] : !k.due ? [t("بعد موافقة المركز", "After acceptance"), "mute"] : k.method === "cash" ? [t("اختار النقدي", "Chose cash"), "info"] : [t("لم تُدفع", "Unpaid"), "bad"];
   const bankName = (id) => state.data.banks.find((b) => b.id === id)?.name || "";
   const unassigned = (o) => !o.bank && o.status === "waiting";
   const statusPill = (o) =>
     unassigned(o) ? pill(t("بانتظار تعيين مركز", "Needs a center"), "bad") : pill(...(statuses[o.status] || [esc(o.status), "mute"]));
+  // Minutes a request may sit at one step before it is flagged, by urgency.
+  const limits = { urgent: 30, date: 240, normal: 720 };
+  const idle = (o) => (Date.now() - Date.parse(String(o.since || o.created).replace(" ", "T") + "Z")) / 60000;
+  // Waiting on the client's papers, or on an accepted order's handover, is not lateness.
+  const late = (o) => ["waiting", "declined"].includes(o.status) && o.case?.stage !== "missing" && idle(o) > (limits[o.case?.priority?.mode] || limits.normal);
+  const waited = (o) => (idle(o) < 120 ? `${num(Math.round(idle(o)))} ${t("دقيقة", "min")}` : idle(o) < 2880 ? `${num(Math.round(idle(o) / 60))} ${t("ساعة", "h")}` : `${num(Math.round(idle(o) / 1440))} ${t("يوم", "days")}`);
+  // Whose move is it? The center once it was asked, otherwise the coordinator.
+  const needsMe = (o) => {
+    const atCenter = o.bank && o.status === "waiting";
+    if (is("bank")) return atCenter;
+    return unanswered(o) || (["waiting", "declined"].includes(o.status) && o.case?.stage !== "missing" && (!atCenter || late(o)));
+  };
+  // The same phone asking for the same type again, while the first is still open.
+  const twin = (o) => (o.phone ? state.data.orders.find((x) => x.id < o.id && x.phone === o.phone && x.blood === o.blood && x.hospital === o.hospital && !["done", "cancelled"].includes(x.status) && x.id !== o.parent && !(o.parent && x.parent === o.parent)) : null);
+  const statusText = (o) => (unassigned(o) ? t("بانتظار تعيين مركز", "Needs a center") : statuses[o.status]?.[0] || o.status);
   const rank = (o) => (["done", "cancelled"].includes(o.status) ? 1000 : 0) + (o.case?.priority?.rank ?? 100);
 
   /* ---------- donors ---------- */
@@ -121,6 +136,7 @@ export function bloodTools(c) {
   const unanswered = (o) => o.chat?.length > 0 && !o.chat.at(-1).staff && !["done", "cancelled"].includes(o.status);
   function orderChat(o, reopen) {
     if (!o.chat || !o.phone) return "";
+    if (o.parent) return `<h3 class="sheetHead3">${t("محادثة العميل في التطبيق", "Chat with the client’s app")}</h3><p class="note">${t("المحادثة على الطلب الأصلي.", "The chat is on the original request.")} <button class="textButton" data-open="order" data-id="${o.parent}"><bdi dir="ltr">AK-${o.parent}</bdi></button></p>`;
     const rows = o.chat.map((m) => `<li class="${m.staff ? "mine" : ""}"><p>${m.file ? `<b>${t("مرفق، ستجده في المستندات", "Attachment, listed under Documents")}</b>` : ""}${esc(m.body)}</p><small>${m.staff ? t("المنسق", "Coordinator") : t("العميل", "Customer")} · ${when(m.created)}</small></li>`).join("");
     const open = o.status !== "cancelled" && o.case?.stage !== "closed";
     return `<h3 class="sheetHead3">${t("محادثة العميل في التطبيق", "Chat with the client’s app")}</h3>${rows ? `<ol class="chat">${rows}</ol>` : `<p class="note">${t("لا توجد رسائل. ردك يظهر للعميل في التطبيق.", "No messages yet. Your reply appears in the client’s app.")}</p>`}${open ? `<div class="actionStack">${inlineForm("chat", area("text", t("رسالة للعميل", "Message to the client"), 'required maxlength="1000" rows="2"'), t("إرسال", "Send"), { id: o.id, reopen })}</div>` : ""}`;
@@ -133,15 +149,19 @@ export function bloodTools(c) {
       <span class="avatar blood">${esc(o.blood || "—")}</span>
       <span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${esc(o.hospital || "—")}</strong>
         <small>${esc(product || t("طلب دون نوع مسجل", "No component recorded"))}${o.units ? ` · ${num(o.units)} ${esc(name(o.case?.unit) || t("وحدة", "units"))}` : ""}${o.case?.priority ? ` · ${esc(name(o.case.priority))}` : ""} · ${when(o.created)}</small></span>
-      ${unanswered(o) ? pill(t("رسالة جديدة", "New message"), "bad") : ""}${statusPill(o)}<span class="disclosure">${icon(c.forward, 18)}</span></button>`;
+      ${unanswered(o) ? pill(t("رسالة جديدة", "New message"), "bad") : ""}${late(o) ? pill(`${t("متأخر", "Late")} ${waited(o)}`, "bad") : ""}${statusPill(o)}<span class="disclosure">${icon(c.forward, 18)}</span></button>`;
   }
   function ordersTab() {
     const f = state.ui.orders || "open";
-    const all = [...state.data.orders].sort((a, b) => unanswered(b) - unanswered(a) || rank(a) - rank(b) || a.id - b.id);
-    const rows = all.filter((o) => (f === "all" ? true : f === "open" ? !["done", "cancelled"].includes(o.status) : ["done", "cancelled"].includes(o.status)));
+    const all = [...state.data.orders].sort((a, b) => unanswered(b) - unanswered(a) || late(b) - late(a) || rank(a) - rank(b) || a.id - b.id);
+    const digits = (s) => String(s).replace(/[٠-٩]/g, (d) => d.charCodeAt(0) - 1632).toLowerCase();
+    const term = digits(state.ui.orderSearch || "").trim();
+    const hit = (o) => digits(`ak-${o.id} ${o.phone ? `${o.phone} ${phoneLocal(o.phone)}` : ""} ${o.hospital || ""} ${bankName(o.bank)}`).includes(term);
+    const rows = all.filter((o) => (term ? hit(o) : f === "all" ? true : f === "open" ? !["done", "cancelled"].includes(o.status) : ["done", "cancelled"].includes(o.status)));
     const waiting = is("admin", "coordinator") ? all.filter(unassigned).length : 0;
     return (
       c.segmented("orders", [["open", t("قيد العمل", "In progress")], ["closed", t("منتهية", "Finished")], ["all", t("الكل", "All")]], f) +
+      `<label class="search wide">${icon(I.Search, 17)}<input type="search" data-search="orderSearch" value="${esc(state.ui.orderSearch || "")}" placeholder="${is("admin", "coordinator") ? t("ابحث في كل الطلبات: الرقم أو الهاتف أو المستشفى", "Search all requests: number, phone or hospital") : t("ابحث برقم الطلب أو المستشفى", "Search by number or hospital")}"></label>` +
       (waiting ? `<p class="callout bad">${icon(I.Droplet, 18)} ${t("طلبات بانتظار تعيين مركز:", "Requests waiting for a center:")} <b>${num(waiting)}</b></p>` : "") +
       (is("admin", "coordinator") ? `<div class="tabTools"><a class="pillButton" href="/#new">${icon(I.Plus, 16)} ${t("طلب دم يدوي (تليفون أو واتساب)", "Manual blood request (phone or WhatsApp)")}</a></div>` : "") +
       `<div class="spaced">${list(rows.map(orderRow), empty(I.Droplet, t("لا توجد طلبات هنا", "No requests here")))}</div>`
@@ -163,6 +183,11 @@ export function bloodTools(c) {
       ${fact(t("الموعد", "Appointment"), x?.appointment?.replace("T", " "))}${fact(t("المركز", "Center"), bankName(o.bank) || t("لم يُحدَّد بعد", "Not assigned"))}
       ${fact(t("وقت الاستلام", "Received"), `${when(o.created)} · ${num(minutes)} ${t("دقيقة", "min")}`)}
       ${o.source && o.source !== "web" ? fact(t("المصدر", "Source"), { phone: t("مكالمة", "Phone call"), whatsapp: t("واتساب", "WhatsApp"), visit: t("زيارة", "Visit"), email: t("بريد", "Email") }[o.source]) : ""}</dl>`;
+    const go = (id) => `<button class="textButton" data-open="order" data-id="${id}"><bdi dir="ltr">AK-${id}</bdi></button>`;
+    if (late(o)) html += `<p class="callout bad">${icon(I.Clock, 18)} ${t("واقف عند هذه الخطوة منذ", "Stuck at this step for")} <b>${waited(o)}</b></p>`;
+    if (twin(o)) html += `<p class="callout">${t("ممكن يكون مكرر: نفس الهاتف والفصيلة والمستشفى في", "Possible duplicate: same phone, type and hospital as")} ${go(twin(o).id)}</p>`;
+    const rest = state.data.orders.filter((r) => r.parent === o.id);
+    if (rest.length) html += `<p class="callout">${t("المركز وفّر جزء من الكمية، والباقي في", "The center supplied part. The rest is in")} ${rest.map((r) => go(r.id)).join(" ")}</p>`;
     // Contact
     if (o.phone) {
       const msg = state.data.config?.messages?.[0]?.[o.lang || "ar"]?.replaceAll("{ref}", "AK-" + o.id) || "";
@@ -201,13 +226,15 @@ export function bloodTools(c) {
     html += orderDonors(o);
     // Actions, following the same rules as the server.
     const acts = [];
-    const others = state.data.banks.filter((b) => b.active && b.id !== o.bank);
+    const others = state.data.banks.filter((b) => b.active && (b.id !== o.bank || o.status === "declined"));
     const ops = is("admin", "coordinator"),
       center = is("admin", "bank");
     if (center && o.bank && o.status === "waiting" && (!x || x.stage === "verified"))
-      acts.push(inlineForm("accept", "", t("تأكيد قبول المركز", "Confirm center accepted"), { id: o.id, version: v, reopen, tone: "primary" }));
+      acts.push(inlineForm("accept", o.units > 1 ? field("units", t("الكمية المتاحة", "Quantity available"), `type="number" min="1" max="${o.units}" step="1" required dir="ltr" value="${o.units}"`, t("لو المتاح أقل، الباقي يتحول لطلب جديد عند المنسق.", "If less is available, the rest becomes a new request for the coordinator.")) : "", t("تأكيد قبول المركز", "Confirm center accepted"), { id: o.id, version: v, reopen, tone: "primary" }));
     if (center && o.bank && o.status === "waiting") acts.push(inlineForm("decline", "", t("تعذّر التوفير", "Mark unavailable"), { id: o.id, version: v, reopen }));
     if (o.status === "accepted" && (ops || (is("bank") && !x))) acts.push(inlineForm("finish", "", t("إتمام التنسيق", "Complete coordination"), { id: o.id, version: v, reopen, tone: "primary", confirm: t("تأكيد إتمام التنسيق؟", "Confirm coordination is complete?") }));
+    if (o.status === "accepted" && (ops || is("bank")))
+      acts.push(inlineForm("withdraw", field("note", t("سبب التعذّر بعد القبول", "Why it fell through after acceptance"), 'required maxlength="400"'), t("تعذّر بعد القبول، ابحث عن مركز آخر", "Fell through, find another center"), { id: o.id, version: v, reopen, tone: "destructiveButton", confirm: t("تأكيد؟ الطلب يرجع للمنسق ليحوّله لمركز آخر.", "Confirm? The request goes back to the coordinator for another center.") }));
     if (ops && ["waiting", "declined"].includes(o.status) && others.length && (!x || ["reviewed", "technical", "verified", "declined"].includes(x.stage)))
       acts.push(inlineForm("route", select("bank", o.bank ? t("مركز بديل", "Alternative center") : t("تحويل إلى مركز", "Route to center"), [["", t("اختر المركز", "Choose a center")], ...others.map((b) => [b.id, `${b.name} · ${b.city || ""}`])]), t("تحويل", "Route"), { id: o.id, version: v, reopen, tone: "primary" }));
     if (x && x.stage !== "closed") {
@@ -219,8 +246,8 @@ export function bloodTools(c) {
         acts.push(inlineForm("case", hidden("kind", "verified") + select("verification", t("قرار المركز بشأن التحقق", "Center verification decision"), Object.fromEntries(Object.entries(checks).map(([k, p]) => [k, bi(p)])), x.verification), t("تسجيل المراجعة", "Record review"), { id: o.id, version: v, reopen }));
       if (ops) acts.push(inlineForm("case", hidden("kind", "note") + field("note", t("ملاحظة تواصل", "Contact note"), "required maxlength=128"), t("تسجيل", "Record"), { id: o.id, version: v, reopen }));
     }
-    if (is("admin") && ["waiting", "declined"].includes(o.status))
-      acts.push(inlineForm("cancel", "", t("إلغاء الطلب", "Cancel request"), { id: o.id, version: v, tone: "destructiveButton", confirm: t("إلغاء هذا الطلب؟", "Cancel this request?") }));
+    if (ops && ["waiting", "declined", "accepted"].includes(o.status))
+      acts.push(inlineForm("cancel", field("note", t("سبب الإلغاء", "Reason for cancelling"), `maxlength="400" ${o.status === "accepted" ? "required" : ""}`, o.client?.paid ? t("العميل دفع. بعد الإلغاء يظهر المبلغ للحسابات لرده.", "The client has paid. After cancelling, finance will see the amount to refund.") : ""), t("إلغاء الطلب", "Cancel request"), { id: o.id, version: v, reopen, tone: "destructiveButton", confirm: t("إلغاء هذا الطلب؟", "Cancel this request?") }));
     if (acts.length) html += `<h3 class="sheetHead3">${t("الإجراءات", "Actions")}</h3><div class="actionStack">${acts.join("")}</div>`;
     if (x?.history?.length)
       html += `<h3 class="sheetHead3">${t("السجل", "History")}</h3><ol class="timeline">${x.history
@@ -367,16 +394,24 @@ export function bloodTools(c) {
       { id, note: t("يعتمد المبلغ حساب آخر غير الذي سجله.", "Someone other than the recorder approves it.") },
     );
   }
+  function refundSheet(id) {
+    const p = state.data.clients.payments.find((x) => x.id === id);
+    if (!p) return "";
+    return sheetForm("clientRefund", `${t("رد مبلغ للعميل", "Refund the client")} · <bdi dir="ltr">AK-${p.oid}</bdi>`, field("ref", t("رقم عملية الرد أو الإيصال", "Refund reference or receipt"), 'required maxlength="64" dir="ltr"'), t("تأكيد أن المبلغ رُد", "Confirm the refund"), { id, note: `${money(p.amount)} ${t("ج.م", "EGP")} · ${clientWays[p.method]}. ${t("حوّل المبلغ للعميل أولًا، ثم سجّل الرقم هنا.", "Send the money first, then record its reference here.")}` });
+  }
   function clientSection() {
     const { orders, payments, ledger } = state.data.clients;
+    const back = payments.filter((p) => p.status === "approved" && orders.find((o) => o.id === p.oid)?.refund);
+    const refunds = back.map((p) => `<div class="row static payRow"><span class="avatar soft">${icon(I.ArrowUpRight, 17)}</span><span class="rowMain"><strong><bdi dir="ltr">AK-${p.oid}</bdi> · ${money(p.amount)} ${t("ج.م", "EGP")}</strong><small>${clientWays[p.method]} · <bdi dir="ltr">${esc(p.ref)}</bdi></small></span>${pill(t("الطلب اتلغى", "Request cancelled"), "bad")}<button class="textButton" data-sheet="refund" data-id="${p.id}">${t("تسجيل الرد", "Record refund")}</button></div>`);
     const review = payments.map((p) => `<div class="row static payRow"><span class="avatar soft">${icon(I.Receipt, 17)}</span>
         <span class="rowMain"><strong><bdi dir="ltr">AK-${p.oid}</bdi> · ${money(p.amount)} ${t("ج.م", "EGP")}</strong>
         <small>${clientWays[p.method]} · <bdi dir="ltr">${esc(p.ref)}</bdi> · ${esc(p.author_name || t("أرسلها العميل", "Sent by the client"))} · ${when(p.created)}</small></span>
         ${pill(...(payStatus[p.status] || [esc(p.status), "mute"]))}
         ${p.status === "pending" ? (p.author === state.me.id ? `<small class="muted">${t("بانتظار مراجعة حساب آخر", "Needs another reviewer")}</small>` : `<button class="textButton" data-act="clientApprove" data-id="${p.id}" data-confirm="${t("هل وصل المبلغ فعلًا؟ سيتم اعتماده وترحيله.", "Has the money arrived? It will be approved and posted.")}">${t("اعتماد", "Approve")}</button><button class="textButton danger" data-act="clientReject" data-id="${p.id}" data-confirm="${t("رفض هذه الدفعة؟", "Reject this payment?")}">${t("رفض", "Reject")}</button>`) : ""}</div>`);
-    const open = orders.filter((o) => o.remaining > 0).map((o) => `<div class="row static payRow"><span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${money(o.remaining)} ${t("ج.م", "EGP")}</strong><small>${when(o.created)}</small></span>${pill(...clientState(o))}<button class="textButton" data-sheet="clientPay" data-id="${o.id}">${t("تسجيل مبلغ", "Record")}</button></div>`);
+    const open = orders.filter((o) => o.due && o.remaining > 0).map((o) => `<div class="row static payRow"><span class="rowMain"><strong><bdi dir="ltr">AK-${o.id}</bdi> · ${money(o.remaining)} ${t("ج.م", "EGP")}</strong><small>${when(o.created)}</small></span>${pill(...clientState(o))}<button class="textButton" data-sheet="clientPay" data-id="${o.id}">${t("تسجيل مبلغ", "Record")}</button></div>`);
     const entries = ledger.map((l) => `<li>#${l.id} · <bdi dir="ltr">AK-${l.oid}</bdi> · ${when(l.created)} · ${t("مدين", "Dr")} ${esc(c.tr(l.debit))} · ${t("دائن", "Cr")} ${esc(c.tr(l.credit))} · <b>${money(l.amount)}</b></li>`).join("");
     return (
+      (refunds.length ? c.section(t("مبالغ مطلوب ردها", "Refunds due"), list(refunds, "")) : "") +
       c.section(t("مدفوعات العملاء", "Client payments"), list(review, empty(I.Receipt, t("لا توجد مدفوعات عملاء بعد", "No client payments yet")))) +
       (open.length ? c.section(t("رسوم لم تُحصّل", "Fees to collect"), list(open, "")) : "") +
       (entries ? `<details class="statement"><summary><strong>${t("قيود رسوم العملاء", "Client fee ledger")}</strong></summary><ol class="ledger">${entries}</ol></details>` : "")
@@ -399,7 +434,7 @@ export function bloodTools(c) {
     const orders = ledgerOrders(),
       total = (arr, k) => arr.reduce((s, o) => s + o[k], 0);
     const tiles = [
-      [I.Receipt, t("مستحق من العملاء", "Owed by clients"), clients.reduce((s, o) => s + o.fee - o.paid, 0), ""],
+      [I.Receipt, t("مستحق من العملاء", "Owed by clients"), clients.filter((o) => o.due).reduce((s, o) => s + o.fee - o.paid, 0), ""],
       [I.ArrowDownLeft, t("مستحق من المراكز", "Owed by centers"), total(orders.filter((o) => o.direction === "in"), "due"), ""],
       [I.ArrowUpRight, t("مستحق للمراكز", "Owed to centers"), total(orders.filter((o) => o.direction === "out"), "due"), ""],
       [I.Clock, t("دفعات قيد المراجعة", "Payments in review"), total(orders, "pending") + total(clients, "pending"), "warn"],
@@ -459,5 +494,5 @@ export function bloodTools(c) {
     );
   }
 
-  return { unanswered, donorsTab, donorSheet, donorAddSheet, matchSheet, orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
+  return { unanswered, late, needsMe, statusText, refundSheet, donorsTab, donorSheet, donorAddSheet, matchSheet, orderRow, ordersTab, orderSheet, centersTab, centerSheet, productsTab, productSheet, settingsTab, configSheet, financePage, paySheet, clientPaySheet, billingSection, statusPill };
 }
