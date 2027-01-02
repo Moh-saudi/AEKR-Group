@@ -364,7 +364,21 @@ dialog form { margin-top: 18px; display: flex; flex-direction: column; gap: 6px;
 .places .cta { min-height: var(--touch); padding-block: 0; padding-inline: var(--s3); font: var(--text-small); font-weight: 700; }
 .places .ghost { background: var(--bg); }
 .quiet { color: var(--muted); text-align: center; }
+.learn h2 { margin-bottom: 0; }
 .learn ul { margin: 0; padding-inline-start: var(--edge); font: var(--text-read); }
 .learn li::marker { color: var(--red); }
 .learn li + li { margin-top: var(--s1); }
 .learn .plain { text-align: center; }
+
+/* ---------- lists: the app's own sheet instead of the phone's large one ---------- */
+.field select { pointer-events: none; }
+.sheetList { outline: 0; width: 100%; max-width: 480px; max-height: 76dvh; margin: auto auto 0; padding: 0; border-radius: var(--r-card) var(--r-card) 0 0; text-align: start; overflow: hidden; }
+.sheetList[open] { display: flex; flex-direction: column; animation: sheetUp var(--screen) var(--ease); }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+.sheetList header { display: flex; align-items: center; justify-content: space-between; padding: var(--s3) var(--edge); }
+.sheetList header strong { font: var(--text-strong); }
+.options { display: grid; gap: var(--s2); padding: 0 var(--edge) calc(var(--bottom) + var(--edge)); overflow-y: auto; overscroll-behavior: contain; }
+.options.two { grid-template-columns: 1fr 1fr; }
+.options button { min-height: var(--touch); padding: var(--s2) var(--s3); border-radius: var(--r-small); background: var(--bg); font: var(--text-small); text-align: start; }
+.options button[aria-pressed="true"] { background: var(--red-soft); color: var(--red-deep); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .sheetList[open] { animation: none; } }

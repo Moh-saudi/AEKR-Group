@@ -751,6 +751,37 @@ const commands = {
     box.showModal();
   },
 };
+// The phone's own list is large and unlike the app, so a tap on a list opens it
+// in the app's sizes. The select stays underneath for screen readers and keys.
+function openList(select) {
+  const box = document.createElement("dialog");
+  const options = [...select.options];
+  box.className = "sheetList";
+  box.tabIndex = -1;
+  box.autofocus = true; // Not the close button, which would show a focus ring.
+  box.setAttribute("aria-label", select.closest(".field").querySelector("span").textContent);
+  box.innerHTML = `<header><strong>${esc(box.getAttribute("aria-label"))}</strong><button type="button" class="round grey" value="" aria-label="${t("close")}">${icon("x", 18, 2.4)}</button></header>
+    <div class="options${options.length > 8 ? " two" : ""}">${options.map((o, i) => (o.value || !select.required ? `<button type="button" value="${i}" aria-pressed="${o.selected}">${esc(o.textContent)}</button>` : "")).join("")}</div>`;
+  box.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b && e.target !== box) return;
+    if (b?.value) {
+      select.selectedIndex = Number(b.value);
+      for (const kind of ["input", "change"]) select.dispatchEvent(new Event(kind, { bubbles: true }));
+    }
+    box.close();
+  });
+  box.addEventListener("close", () => box.remove());
+  document.body.append(box);
+  box.showModal();
+  box.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
+}
+document.addEventListener("click", (e) => {
+  const select = e.target.closest("label.field")?.querySelector("select");
+  if (!select) return;
+  e.preventDefault();
+  openList(select);
+});
 document.addEventListener("click", async (e) => {
   const el = e.target.closest("[data-do],[data-back],[data-pick],[data-step],[data-filter],[data-way],[data-copy],[data-resend]");
   if (!el) return;
