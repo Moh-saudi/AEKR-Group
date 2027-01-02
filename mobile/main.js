@@ -758,7 +758,6 @@ function openList(select) {
   const options = [...select.options];
   box.className = "sheetList";
   box.tabIndex = -1;
-  box.autofocus = true; // Not the close button, which would show a focus ring.
   box.setAttribute("aria-label", select.closest(".field").querySelector("span").textContent);
   box.innerHTML = `<header><strong>${esc(box.getAttribute("aria-label"))}</strong><button type="button" class="round grey" value="" aria-label="${t("close")}">${icon("x", 18, 2.4)}</button></header>
     <div class="options${options.length > 8 ? " two" : ""}">${options.map((o, i) => (o.value || !select.required ? `<button type="button" value="${i}" aria-pressed="${o.selected}">${esc(o.textContent)}</button>` : "")).join("")}</div>`;
@@ -774,6 +773,7 @@ function openList(select) {
   box.addEventListener("close", () => box.remove());
   document.body.append(box);
   box.showModal();
+  box.focus({ preventScroll: true }); // Not the close button, which would show a focus ring.
   box.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: "nearest" });
 }
 document.addEventListener("click", (e) => {
