@@ -8,7 +8,9 @@ import company from "../about.json";
 import { TEXT, ABOUT, PRIVACY, OFFICIAL_LOGO } from "./text.js";
 import { logo, mark, drop, bag, pulse, dot, wave, icon, opening } from "./art.js";
 import { api, explain, prepare, site } from "./api.js";
-import { language, started, saved, cache, seen, draft, hex } from "./store.js";
+import { language, started, saved, cache, seen, draft, hex, nearby, area } from "./store.js";
+import { LEARN } from "./learn.mjs";
+import { governorates } from "../governorates.mjs";
 import { statusBar, onBack, asksForCamera } from "./native.js";
 import donor from "./img/donor.webp";
 import healthcare from "./img/healthcare.webp";
@@ -162,7 +164,7 @@ function home() {
     <div class="panel"><h1>${t("homeTitle")}</h1><div class="two">
       <a href="#need">${bag(66, 0.8)}<strong>${t("request")}</strong><small>${t("requestText")}</small></a>
       <a href="#donate">${drop(66)}<strong>${t("donate")}</strong><small>${t("donateText")}</small></a></div></div>
-    <div class="body">${card}<div class="sectors" role="group" aria-label="${t("sectors")}">${Object.entries(photos).map(([k, src]) => `<a href="#service/${k}"><img src="${src}" alt=""><span>${pick(TEXT.sectorsNames[k])}</span></a>`).join("")}</div></div>${nav("home")}</section>`;
+    <div class="body">${card}<div class="sectors care" role="group" aria-label="${t("care")}">${[["nurse", "nurse", "careNurse"], ["near/hospital", "hospital", "careHospitals"], ["near/center", "drop", "careCenters"], ["learn", "book", "careLearn"]].map(([to, i, label]) => `<a href="#${to}"><b class="tile pink">${icon(i, 26)}</b><span>${t(label)}</span></a>`).join("")}</div><div class="sectors" role="group" aria-label="${t("sectors")}">${Object.entries(photos).map(([k, src]) => `<a href="#service/${k}"><img src="${src}" alt=""><span>${pick(TEXT.sectorsNames[k])}</span></a>`).join("")}</div></div>${nav("home")}</section>`;
 }
 
 /* ---------- a new request ---------- */
@@ -455,13 +457,59 @@ function service(key) {
     ${input("name", t("yourName"), 'required maxlength="90" autocomplete="name"')}${input("phone", t("mobile"), 'required type="tel" dir="ltr" maxlength="32" autocomplete="tel" placeholder="01xxxxxxxxx"')}
     <label class="field"><span>${t("message")}</span><textarea name="message" rows="3" maxlength="1000"></textarea></label><p class="error" role="alert" hidden></p>${button(t("ask"))}</form></section>`;
 }
+
+/* ---------- home nursing, places and awareness ---------- */
+let care = { care: "", time: "" };
+const governorateField = (attrs, first, value = area.get()) =>
+  `<label class="field"><span>${t("governorate")}</span><select name="gov" ${attrs}><option value="">${first}</option>${Object.entries(governorates).map(([k, v]) => `<option value="${k}"${k === value ? " selected" : ""}>${pick(v)}</option>`).join("")}</select><small class="error" hidden></small></label>`;
+function nurse() {
+  return `<section class="page">${head(t("careNurse"), "home")}<form class="body" data-form="nurse" novalidate><p>${t("nurseText")}</p>
+    <fieldset><legend>${t("nurseType")}</legend><div class="grid g2">${Object.entries(TEXT.nurseTypes).map(([k, v]) => choice("care", k, pick(v), care.care === k)).join("")}</div></fieldset>
+    <fieldset><legend>${t("nurseWhen")}</legend><div class="grid g3">${Object.entries(TEXT.nurseTimes).map(([k, v]) => choice("time", k, pick(v), care.time === k)).join("")}</div></fieldset>
+    ${input("name", t("yourName"), 'required maxlength="90" autocomplete="name"')}${input("phone", t("mobile"), 'required type="tel" dir="ltr" maxlength="32" autocomplete="tel" placeholder="01xxxxxxxxx"')}
+    ${governorateField("required", t("chooseArea"))}${input("address", t("nurseArea"), 'required maxlength="200"')}
+    <label class="field"><span>${t("nurseNotes")}</span><textarea name="message" rows="3" maxlength="600"></textarea></label>
+    <p class="note">${t("nurseNote")}</p><p class="error" role="alert" hidden></p>${button(t("nurseSend"))}</form></section>`;
+}
+const maps = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+function near(kind) {
+  const center = kind === "center",
+    gov = area.get(),
+    where = gov ? pick(governorates[gov]) : "";
+  const rows = (state.places || []).filter((p) => p.kind === (center ? "center" : "hospital") && (!gov || p.gov === gov));
+  const query = `${center ? (en ? "blood bank" : "بنك دم") : en ? "hospital" : "مستشفى"} ${where || (en ? "near me" : "قريب مني")}`;
+  const row = (p) => `<li><strong>${esc(named(p))}</strong><small>${[p.address && esc(p.address), pick(governorates[p.gov])].filter(Boolean).join(en ? ", " : "، ")}</small><small>${t("checkedOn", { d: new Date(p.checked + "T12:00:00Z").toLocaleDateString(locale, { day: "numeric", month: "long", year: "numeric" }) })}</small>
+    <div><a class="cta" href="tel:${esc(p.phone)}">${icon("phone", 20)}${t("call")}</a><a class="cta ghost" target="_blank" rel="noreferrer" href="${maps(`${named(p)} ${p.address || pick(governorates[p.gov])}`)}">${icon("pin", 20)}${t("directions")}</a></div></li>`;
+  return `<section class="page">${head(t(center ? "careCenters" : "careHospitals"), "home")}<div class="body">
+    ${governorateField("data-area", t("allAreas"))}
+    <a class="line" target="_blank" rel="noreferrer" href="${maps(query)}"><b class="tile pink">${icon("pin", 24)}</b><span><strong>${t("onMap")}</strong><small>${t("onMapText")}</small></span>${forward()}</a>
+    <p class="note">${t("placesNote")}</p>
+    ${rows.length ? `<h2>${t("placesListed")}</h2><ul class="places">${rows.map(row).join("")}</ul>` : `<p class="quiet">${t(state.places ? "noPlaces" : state.placesFailed ? "placesFailed" : "loading")}</p>`}</div></section>`;
+}
+async function loadPlaces(at) {
+  state.places ||= nearby.get();
+  try {
+    state.places = await api("places");
+    nearby.set(state.places);
+  } catch {
+    state.placesFailed = true;
+  }
+  if (location.hash === at) paint();
+}
+function learn(id) {
+  const x = LEARN.find((a) => a.id === id);
+  if (!x) return `<section class="page">${head(t("learnTitle"), "home")}<div class="body">${LEARN.map((a) => `<a class="line" href="#learn/${a.id}"><b class="tile pink">${icon(a.icon, 24)}</b><span><strong>${pick(a.title)}</strong><small>${pick(a.text)}</small></span>${forward()}</a>`).join("")}<p class="note">${t("learnNote")}</p></div></section>`;
+  return `<section class="page article learn">${head(pick(x.title), "learn")}<div class="body"><p>${pick(x.intro)}</p>
+    ${x.parts.map(([title, points]) => `<h2>${pick(title)}</h2><ul>${points.map((p) => `<li>${pick(p)}</li>`).join("")}</ul>`).join("")}
+    <p class="note">${t("learnNote")}</p><a class="plain" target="_blank" rel="noreferrer" href="${x.source}">${t("source")}</a>${x.donate ? link(t("learnDonate"), "#donate") : ""}</div></section>`;
+}
 const asked = () => `<section class="done"><header>${closeButton()}</header><div class="center"><div class="doneArt">${mark(130)}</div><h1>${t("asked")}</h1><p>${t("askedText")}</p></div><div class="end">${link(t("backHome"), "#home")}</div></section>`;
 
 /* ---------- routing ---------- */
 const route = () => location.hash.slice(1).split("/");
 const screens = {
   start: (n) => start(Number(n) || 1), home, need, place, details, done: (id) => done(Number(id)), track, chat: (id) => chat(Number(id)), pay: (id) => pay(Number(id)),
-  orders, find, updates, messages, donate, thanks, account, about, privacy: () => article(PRIVACY, ""), service, asked,
+  orders, find, updates, messages, donate, thanks, account, about, privacy: () => article(PRIVACY, ""), service, asked, nurse, near, learn,
 };
 const flow = ["need", "place", "details"];
 const trail = []; // Screens behind this one, so moving back slides the other way.
@@ -509,6 +557,7 @@ async function show() {
   scrollTo(0, 0);
   const section = app.firstElementChild;
   if (moved) section.classList.add(back ? "fromBack" : "fromNext");
+  if (name === "near") loadPlaces(at);
   if (name === "chat") {
     const box = app.querySelector(".thread");
     if (box) box.scrollTop = box.scrollHeight;
@@ -740,11 +789,12 @@ document.addEventListener("click", async (e) => {
   }
   // A choice: update in place so the finger's press is not interrupted.
   const { pick: group, value } = d;
-  if (group === "gift") gift = value === "??" ? { abo: "?", rh: "?" } : { abo: value.slice(0, -1), rh: value.slice(-1) };
+  if (group in care) care[group] = value;
+  else if (group === "gift") gift = value === "??" ? { abo: "?", rh: "?" } : { abo: value.slice(0, -1), rh: value.slice(-1) };
   else if (group === "variants") form.variants = form.variants.includes(Number(value)) ? form.variants.filter((v) => v !== Number(value)) : [...form.variants, Number(value)];
   else form[group] = ["product", "units"].includes(group) ? Number(value) : value;
   complain("");
-  if (group !== "gift") keep();
+  if (group !== "gift" && !(group in care)) keep();
   if (["product", "priority"].includes(group)) return paint();
   if (group === "variants") return el.setAttribute("aria-pressed", String(form.variants.includes(Number(value))));
   for (const b of app.querySelectorAll(`[data-pick="${group}"]`)) b.setAttribute("aria-pressed", String(b === el));
@@ -769,6 +819,8 @@ document.addEventListener("input", (e) => {
 });
 document.addEventListener("change", async (e) => {
   const el = e.target;
+  if (el.name === "gov") area.set(el.value);
+  if ("area" in el.dataset) return paint();
   if (el.type !== "file" || !el.files[0]) return;
   const file = el.files[0];
   el.value = "";
@@ -797,6 +849,10 @@ document.addEventListener("submit", async (e) => {
     complain(t("pickYours"));
     return f.querySelector("fieldset").scrollIntoView({ block: "center", behavior: "smooth" });
   }
+  if (f.dataset.form === "nurse" && !(care.care && care.time)) {
+    complain(t("nursePick"));
+    return f.querySelector("fieldset").scrollIntoView({ block: "center", behavior: "smooth" });
+  }
   if (!validate(f)) return;
   if (f.dataset.form === "donate") {
     if (!f.elements.agree.checked) return complain(t("mustAgree"), f.querySelector(".tick"));
@@ -816,6 +872,14 @@ document.addEventListener("submit", async (e) => {
   if (f.dataset.form === "ask")
     return busy(el, t("loading"), async () => {
       await api("inquire", { service: v.service, name: v.name, phone: v.phone, message: v.message || undefined, sector: f.dataset.sector });
+      location.replace("#asked");
+    });
+  // Written in Arabic for the coordinator, whatever language the client uses.
+  if (f.dataset.form === "nurse")
+    return busy(el, t("loading"), async () => {
+      const message = [`الموعد: ${TEXT.nurseTimes[care.time][0]}`, `العنوان: ${governorates[v.gov][0]}، ${v.address.trim()}`, v.message.trim()].filter(Boolean).join("\n");
+      await api("inquire", { service: `تمريض منزلي: ${TEXT.nurseTypes[care.care][0]}`, name: v.name, phone: v.phone, message, sector: "healthcare" });
+      care = { care: "", time: "" };
       location.replace("#asked");
     });
   if (f.dataset.form === "pay")

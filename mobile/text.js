@@ -66,6 +66,11 @@ export const TEXT = {
   current: ["طلبك الحالي", "Your request"],
   haveNumber: ["معاك رقم طلب؟", "Have a request number?"],
   haveNumberText: ["تابعه برقم الطلب والموبايل", "Track it with your mobile number"],
+  care: ["خدمات بتساعدك", "Help around blood care"],
+  careNurse: ["تمريض منزلي", "Home nursing"],
+  careHospitals: ["مستشفيات", "Hospitals"],
+  careCenters: ["مراكز الدم", "Blood centers"],
+  careLearn: ["توعية", "Learn"],
   sectors: ["خدمات أيكر التانية", "More from AEKR"],
 
   // الخطوة 1
@@ -291,6 +296,45 @@ export const TEXT = {
     living: ["السكن", "Living"],
     energy: ["الطاقة", "Energy"],
   },
+  // التمريض المنزلي
+  nurseText: ["احكيلنا محتاج إيه، والمنسق يكلمك بالمواعيد والسعر.", "Tell us what you need. A coordinator calls with times and prices."],
+  nurseType: ["محتاج إيه؟", "What do you need?"],
+  nurseTypes: {
+    injection: ["حقن أو محاليل", "Injections or IV"],
+    wound: ["تغيير على جرح", "Wound dressing"],
+    surgery: ["رعاية بعد عملية", "After surgery"],
+    elderly: ["رعاية كبير سن", "Elderly care"],
+    blood: ["متابعة مريض دم", "Blood patient care"],
+    other: ["حاجة تانية", "Something else"],
+  },
+  nurseWhen: ["إمتى؟", "When?"],
+  nurseTimes: { today: ["النهارده", "Today"], days: ["خلال أيام", "In a few days"], regular: ["بانتظام", "Regularly"] },
+  nurseArea: ["المنطقة والعنوان", "Area and address"],
+  nurseNotes: ["تفاصيل (اختياري)", "Details (optional)"],
+  nurseNote: ["الحقن والمحاليل بروشتة الطبيب. نقل الدم بيتم في المستشفى بس. في الطوارئ اتصل بالإسعاف 123.", "Injections and IV need a doctor’s prescription. Transfusions are done in hospital only. In an emergency, call an ambulance on 123."],
+  nurseSend: ["اطلب ممرض", "Request a nurse"],
+  nursePick: ["اختار الخدمة والموعد.", "Choose the service and the time."],
+
+  // المستشفيات والمراكز
+  governorate: ["المحافظة", "Governorate"],
+  allAreas: ["كل المحافظات", "All governorates"],
+  chooseArea: ["اختار المحافظة", "Choose a governorate"],
+  onMap: ["الأقرب ليك على الخريطة", "Nearest to you on the map"],
+  onMapText: ["بيفتح خرائط جوجل", "Opens Google Maps"],
+  placesListed: ["أماكن اتأكدنا من أرقامها", "Places we have called"],
+  call: ["اتصل", "Call"],
+  directions: ["الطريق", "Directions"],
+  checkedOn: ["اتأكدنا من الرقم {d}", "Number checked {d}"],
+  noPlaces: ["لسه مفيش أماكن مؤكدة هنا. استخدم الخريطة فوق.", "No confirmed places here yet. Use the map above."],
+  placesFailed: ["القائمة ما فتحتش. الخريطة شغالة.", "The list did not load. The map still works."],
+  placesNote: ["اتصل قبل ما تروح. نتايج الخريطة من جوجل، ومش معناها تعاقد مع أيكر. في الطوارئ اتصل بالإسعاف 123.", "Call before you go. Map results come from Google and are not AEKR partners. In an emergency, call an ambulance on 123."],
+
+  // التوعية
+  learnTitle: ["توعية بالدم", "About blood"],
+  learnNote: ["معلومات عامة، ومش بديل عن كلام الطبيب.", "General information. It does not replace your doctor."],
+  source: ["المصدر: منظمة الصحة العالمية", "Source: World Health Organization"],
+  learnDonate: ["سجّل كمتبرع", "Register as a donor"],
+
   serviceText: ["سيب بياناتك، وفريق أيكر يكلمك.", "Leave your details and AEKR will call you."],
   service: ["الخدمة", "Service"],
   message: ["محتاج إيه بالظبط؟ (اختياري)", "What do you need? (optional)"],

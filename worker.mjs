@@ -130,7 +130,7 @@ function authorized(code) {
 // The preview code is for the website. The installed app opens straight away and
 // reaches only what a client uses; signing in and staff data stay behind the code.
 const appOrigins = ["https://localhost", "capacitor://localhost"];
-const appPaths = ["components", "whatsapp", "app", "chat", "receipt", "intake", "donate", "inquire"].map((x) => "/api/" + x);
+const appPaths = ["components", "whatsapp", "app", "chat", "receipt", "intake", "donate", "inquire", "places"].map((x) => "/api/" + x);
 async function handle(r, env) {
   const url = new URL(r.url);
   const origin = r.headers.get("origin");

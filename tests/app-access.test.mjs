@@ -27,6 +27,7 @@ test("the installed app reaches the client services without the preview code", a
     assert.equal(before.headers.get("access-control-allow-origin"), origin);
     assert.equal((await ask("/api/intake", origin)).status, 200);
     assert.equal((await ask("/api/components", origin, "GET")).status, 200);
+    assert.equal((await ask("/api/places", origin, "GET")).status, 200);
   }
 });
 test("staff services and the website still ask for the code", async () => {

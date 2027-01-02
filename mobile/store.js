@@ -37,6 +37,9 @@ export const saved = {
 };
 // Last known answers, so the app opens with content even without a connection.
 export const cache = { get: () => read("cache", {}), set: (v) => write("cache", v) };
+// Hospitals and centers, kept so their numbers open without a connection.
+export const nearby = { get: () => read("places", null), set: (v) => write("places", v) };
+export const area = { get: () => read("area", ""), set: (v) => write("area", v) };
 export const seen = { get: () => read("seen", { events: 0, chats: {} }), set: (v) => write("seen", v) };
 
 // Taking a photo can make Android close the app, so the draft survives a day.

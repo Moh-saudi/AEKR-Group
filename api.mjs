@@ -5,6 +5,7 @@ import { clientPayments, clientMethods } from "./client-payments.mjs";
 import { donations } from "./donations.mjs";
 import { mobile } from "./mobile-api.mjs";
 import { jobs } from "./jobs.mjs";
+import { places } from "./places.mjs";
 import {
   randomBytes,
   scryptSync,
@@ -98,6 +99,7 @@ CREATE TABLE IF NOT EXISTS inquiries(id INTEGER PRIMARY KEY,owner INTEGER REFERE
     db.exec("ALTER TABLE orders ADD COLUMN parent INTEGER REFERENCES orders");
   } catch {}
   const work = jobs({ db, one, all, run, check, str, phoneNumber, sectors, denied });
+  const nearby = places({ db, one, all, run, check, str, denied });
   const contactNumber = () =>
     one("SELECT value FROM settings WHERE name='whatsapp'").value;
 
@@ -190,6 +192,7 @@ CREATE INDEX IF NOT EXISTS job_provider ON jobs(provider);`);
     if (session) req.me = user(session.uid);
     next();
   });
+  app.get("/api/places", (_req, res) => res.json(nearby.shown()));
   app.get("/api/partners", (_req,res) => res.json(all("SELECT * FROM partners ORDER BY id")));
   // A lost answer or a second tap sends the same request twice; keep one.
   const repeated = (service, phone, message, minutes) =>
@@ -377,6 +380,7 @@ CREATE INDEX IF NOT EXISTS job_provider ON jobs(provider);`);
       audit: a ? all("SELECT * FROM audit ORDER BY id DESC LIMIT 200") : [],
       payments: fin ? all("SELECT * FROM payments ORDER BY id DESC") : [],
       ...work.report(u),
+      places: ops ? nearby.all() : [],
       donors: ops ? donation.report() : staff ? { donors: [], donations: donation.forCenter(u.bank) } : null,
       billing: ops ? client.billing() : null,
       clients: fin ? client.report() : null,
@@ -525,6 +529,10 @@ CREATE INDEX IF NOT EXISTS job_provider ON jobs(provider);`);
             id,
           );
           detail = d.status;
+        } else if (nearby.acts.includes(act)) {
+          const r = nearby.act(act, id, d, u);
+          target = r.target;
+          detail = r.detail || "";
         } else if (work.acts.includes(act)) {
           const r = work.act(act, id, d, u);
           target = r.target;

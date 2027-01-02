@@ -55,6 +55,7 @@ import {
 import { field, area, select, sheetForm, inlineForm, password, preparePhoto, prepareLogo, encodeFile } from "./forms.js";
 import { bloodTools } from "./blood.js";
 import { jobTools } from "./jobs.js";
+import { placeTools } from "./places.js";
 import { reportTools } from "./reports.js";
 import "./style.css";
 
@@ -176,6 +177,9 @@ const auditText = {
   toggleOption: t("تغيير حالة مواصفة", "Specification status changed"),
   provider: t("حفظ بيانات مقدم خدمة", "Provider saved"),
   toggleProvider: t("تغيير حالة مقدم خدمة", "Provider status changed"),
+  place: t("حفظ مكان في التطبيق", "App place saved"),
+  togglePlace: t("إظهار أو إخفاء مكان في التطبيق", "App place visibility changed"),
+  deletePlace: t("حذف مكان من التطبيق", "App place deleted"),
   jobSend: t("إرسال طلب لمقدم خدمة", "Request sent to a provider"),
   jobOffer: t("عرض سعر", "Offer made"),
   jobAgree: t("اتفاق مع عميل", "Offer agreed"),
@@ -271,7 +275,7 @@ const empty = (I, title, body = "") =>
 const section = (title, body, extra = "") =>
   `<section class="group"><header class="groupHead"><h2>${title}</h2>${extra}</header>${body}</section>`;
 function segmented(name, options, value) {
-  return `<div class="segmented" role="tablist" data-seg="${name}" style="--count:${options.length};--index:${Math.max(0, options.findIndex(([k]) => k === value))}">
+  return `<div class="segmented${options.length > 5 ? " many" : ""}" role="tablist" data-seg="${name}" style="--count:${options.length};--index:${Math.max(0, options.findIndex(([k]) => k === value))}">
     <span class="thumb" aria-hidden="true"></span>
     ${options
       .map(
@@ -312,6 +316,7 @@ const list = (rows, fallback) => {
 const I = { Droplet, Hospital, Plus, Settings, Phone, FileDown, ArrowDownLeft, ArrowUpRight, Clock, Receipt, Printer, Search };
 const blood = bloodTools({ state, t, tr, en, num, when, icon, pill, list, empty, I, forward, segmented, section, largeTitle });
 const work = jobTools({ state, t, tr, en, num, when, icon, pill, list, empty, I: { ...I, Store, Inbox, Phone, UserPlus, Pencil, Handshake }, forward, segmented, section, largeTitle, sector, sectors: () => sectors, greeting: () => greeting() });
+const nearby = placeTools({ state, t, en, num, when, icon, pill, list, empty, I: { ...I, Trash2, Pencil }, forward });
 const reports = reportTools({ state, t, tr, en, num, icon, list, empty, I: { Inbox, Droplet, Clock, Wallet, FileDown }, segmented, section, largeTitle, sector, sectors: () => sectors, inquiries: () => inquiries(), jobMoney: work.money, orderStatus: (o) => blood.statusText(o), inquiryStatus: (q) => statusName[q.status][0], source: (s) => sourceName[s || "web"] });
 const orderRow = (o) => blood.orderRow(o);
 
@@ -407,7 +412,7 @@ function sectorPage(key) {
   const isBlood = key === "blood";
   const tabs = [
     ...(isBlood
-      ? [["orders", t("طلبات الدم", "Requests")], ["donors", t("المتبرعون", "Donors")], ["centers", t("المراكز", "Centers")], ["products", t("المكونات", "Components")], ["requestSettings", t("إعدادات الطلب", "Request form")]]
+      ? [["orders", t("طلبات الدم", "Requests")], ["donors", t("المتبرعون", "Donors")], ["centers", t("المراكز", "Centers")], ["places", t("أماكن التطبيق", "App places")], ["products", t("المكونات", "Components")], ["requestSettings", t("إعدادات الطلب", "Request form")]]
       : [["requests", t("الطلبات", "Requests")], ["providers", t("مقدمو الخدمة", "Providers")]]),
     ["services", t("الخدمات", "Services")],
     ["stories", t("تجارب العملاء", "Stories")],
@@ -431,6 +436,7 @@ function sectorPage(key) {
   else if (tab === "orders") body = blood.ordersTab();
   else if (tab === "donors") body = blood.donorsTab();
   else if (tab === "centers") body = blood.centersTab();
+  else if (tab === "places") body = nearby.tab();
   else if (tab === "products") body = blood.productsTab();
   else if (tab === "requestSettings") body = blood.settingsTab();
   else if (tab === "services") {
@@ -554,8 +560,8 @@ const requestsPage = () =>
 const centersPage = () => {
   const view = state.ui.partnersView || "centers";
   return largeTitle(t("المراكز والشركاء", "Centers and providers"), t("الجهات اللي بتستقبل طلبات العملاء", "Who client requests are sent to")) +
-    segmented("partnersView", [["centers", t("مراكز الدم", "Blood centers")], ["providers", t("التجار ومقدمو الخدمة", "Merchants and providers")]], view) +
-    `<div class="spaced">${view === "centers" ? blood.centersTab() : work.providersTab()}</div>`;
+    segmented("partnersView", [["centers", t("مراكز الدم", "Blood centers")], ["providers", t("مقدمو الخدمة", "Providers")], ["places", t("أماكن التطبيق", "App places")]], view) +
+    `<div class="spaced">${view === "centers" ? blood.centersTab() : view === "places" ? nearby.tab() : work.providersTab()}</div>`;
 };
 
 function settingsPage() {
@@ -699,6 +705,7 @@ const forms = {
       t("إضافة الشريك", "Add partner")),
   center: (id) => blood.centerSheet(id),
   provider: (id, el) => work.providerForm(id, el),
+  place: (id) => nearby.form(id),
   refund: (id) => blood.refundSheet(id),
   product: (id) => blood.productSheet(id),
   pay: (id) => blood.paySheet(id),
@@ -707,7 +714,7 @@ const forms = {
   donorMatch: (id) => blood.matchSheet(id),
   config: (_, el) => blood.configSheet(el.dataset.group, el.dataset.item),
 };
-const sheets = { inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), donor: (id) => blood.donorSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id), job: (id) => work.jobSheet(id), provider: (id) => work.providerSheet(id) };
+const sheets = { place: (id) => nearby.sheet(id), inquiry: (id) => inquirySheet(id), order: (id) => blood.orderSheet(id), donor: (id) => blood.donorSheet(id), user: (id) => userSheet(id), product: (id) => blood.productSheet(id), center: (id) => blood.centerSheet(id), job: (id) => work.jobSheet(id), provider: (id) => work.providerSheet(id) };
 
 /* ---------- shell ---------- */
 const root = document.querySelector("#console");
@@ -816,6 +823,11 @@ function render() {
   if (!team.includes(state.me.role)) return notAdmin();
   root.className = "app";
   root.innerHTML = shell();
+  // A long tab strip scrolls sideways: keep the open tab in sight after a redraw.
+  for (const strip of root.querySelectorAll(".segmented.many")) {
+    const tab = strip.querySelector('[aria-selected="true"]'), s = strip.getBoundingClientRect(), b = tab?.getBoundingClientRect();
+    if (b) strip.scrollLeft += b.left + b.width / 2 - s.left - s.width / 2;
+  }
   known = waitingOnMe();
   document.title = known ? `(${num(known)}) ${pageTitle}` : pageTitle;
   // Large title collapses into the material bar once it scrolls under it.
@@ -1010,6 +1022,9 @@ const done = {
   withdraw: t("رجع الطلب للبحث عن مركز آخر", "The request is back for another center"),
   provider: t("تم حفظ مقدم الخدمة", "Provider saved"),
   toggleProvider: t("تم تحديث حالة مقدم الخدمة", "Provider status updated"),
+  place: t("تم حفظ المكان", "Place saved"),
+  togglePlace: t("تم تحديث ظهور المكان", "Place visibility updated"),
+  deletePlace: t("تم حذف المكان", "Place deleted"),
   jobSend: t("أُرسل الطلب لمقدم الخدمة", "Sent to the provider"),
   jobOffer: t("تم إرسال العرض", "Offer sent"),
   jobAgree: t("تم تسجيل الاتفاق", "Agreement recorded"),
