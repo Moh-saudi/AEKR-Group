@@ -12,7 +12,7 @@ export function placeTools({ state, t, en, icon, pill, list, empty, I, forward }
   const shown = (p) => (p.active ? pill(t("ظاهر", "Visible"), "good") : pill(t("مخفي", "Hidden"), "mute"));
 
   function tab() {
-    const rows = all().map((p) => `<button class="row" data-open="place" data-id="${p.id}"><span class="avatar soft">${icon(p.kind === "center" ? I.Droplet : I.Hospital, 18)}</span><span class="rowMain"><strong>${esc(name(p))}</strong>
+    const rows = all().map((p) => `<button class="row" data-open="place" data-place data-id="${p.id}"><span class="avatar soft">${icon(p.kind === "center" ? I.Droplet : I.Hospital, 18)}</span><span class="rowMain"><strong>${esc(name(p))}</strong>
       <small>${kinds[p.kind]} · ${gov(p.gov)} · <bdi dir="ltr">${esc(p.phone)}</bdi></small></span>${shown(p)}<span class="disclosure">${icon(forward, 18)}</span></button>`);
     return `<div class="tabTools"><button class="pillButton" data-sheet="place">${icon(I.Plus, 16)} ${t("إضافة مستشفى أو مركز", "Add a hospital or center")}</button></div>
       <p class="note">${t("المستشفيات ومراكز الدم اللي بتظهر في التطبيق. اتصل بالرقم الأول، وبعد ما تتأكد أظهره.", "Hospitals and blood centers shown in the app. Call the number first, then make it visible.")}</p>` +
@@ -22,7 +22,7 @@ export function placeTools({ state, t, en, icon, pill, list, empty, I, forward }
     const p = of(id);
     if (!p) return "";
     const o = { id: p.id, reopen: "place:" + p.id };
-    return `<h2 id="sheetTitle">${esc(name(p))}</h2><p class="sheetSub">${shown(p)}</p>
+    return `<h2 id="sheetTitle" class="placeName">${esc(name(p))}</h2><p class="sheetSub">${shown(p)}</p>
       <dl class="facts"><div><dt>${t("النوع", "Type")}</dt><dd>${kinds[p.kind]}</dd></div><div><dt>${t("المحافظة", "Governorate")}</dt><dd>${gov(p.gov)}</dd></div>
       ${p.address ? `<div><dt>${t("العنوان", "Address")}</dt><dd>${esc(p.address)}</dd></div>` : ""}<div><dt>${t("الهاتف", "Phone")}</dt><dd><a href="tel:${esc(p.phone)}" dir="ltr">${esc(p.phone)}</a></dd></div>
       <div><dt>${t("آخر تأكيد", "Last confirmed")}</dt><dd>${p.checked || t("لم يؤكد بعد", "Not confirmed yet")}</dd></div></dl>

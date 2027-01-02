@@ -547,3 +547,7 @@ button:disabled { opacity: 0.5; pointer-events: none; }
   .row:has(> .pill):not(.payRow) > .disclosure { position: absolute; inset-inline-end: 12px; top: 50%; translate: 0 -50%; }
 }
 @media (max-width: 420px) { .segmented:not(.many) button { padding: 0 4px; font-size: 0.82rem; } }
+/* Place names are long: small enough to read whole, in the list and when open. */
+.sheet h2.placeName { font-size: 1.05rem; line-height: 1.5; letter-spacing: 0; }
+[data-place] .rowMain strong { font-size: 0.88rem; white-space: normal; }
+[data-place] .rowMain small { font-size: 0.78rem; }
