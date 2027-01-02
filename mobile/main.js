@@ -13,6 +13,10 @@ import { LEARN } from "./learn.mjs";
 import { governorates } from "../governorates.mjs";
 import { statusBar, onBack, asksForCamera } from "./native.js";
 import donor from "./img/donor.webp";
+import nursePhoto from "./img/nurse.webp";
+import hospitalsPhoto from "./img/hospitals.webp";
+import centersPhoto from "./img/centers.webp";
+import learnPhoto from "./img/learn.webp";
 import healthcare from "./img/healthcare.webp";
 import tourism from "./img/tourism.webp";
 import living from "./img/living.webp";
@@ -164,7 +168,7 @@ function home() {
     <div class="panel"><h1>${t("homeTitle")}</h1><div class="two">
       <a href="#need">${bag(66, 0.8)}<strong>${t("request")}</strong><small>${t("requestText")}</small></a>
       <a href="#donate">${drop(66)}<strong>${t("donate")}</strong><small>${t("donateText")}</small></a></div></div>
-    <div class="body">${card}<div class="sectors care" role="group" aria-label="${t("care")}">${[["nurse", "nurse", "careNurse"], ["near/hospital", "hospital", "careHospitals"], ["near/center", "drop", "careCenters"], ["learn", "book", "careLearn"]].map(([to, i, label]) => `<a href="#${to}"><b class="tile pink">${icon(i, 26)}</b><span>${t(label)}</span></a>`).join("")}</div><div class="sectors" role="group" aria-label="${t("sectors")}">${Object.entries(photos).map(([k, src]) => `<a href="#service/${k}"><img src="${src}" alt=""><span>${pick(TEXT.sectorsNames[k])}</span></a>`).join("")}</div></div>${nav("home")}</section>`;
+    <div class="body">${card}<div class="sectors" role="group" aria-label="${t("care")}">${[["nurse", nursePhoto, "careNurse"], ["near/hospital", hospitalsPhoto, "careHospitals"], ["near/center", centersPhoto, "careCenters"], ["learn", learnPhoto, "careLearn"]].map(([to, src, label]) => `<a href="#${to}"><img src="${src}" alt=""><span>${t(label)}</span></a>`).join("")}</div><div class="sectors" role="group" aria-label="${t("sectors")}">${Object.entries(photos).map(([k, src]) => `<a href="#service/${k}"><img src="${src}" alt=""><span>${pick(TEXT.sectorsNames[k])}</span></a>`).join("")}</div></div>${nav("home")}</section>`;
 }
 
 /* ---------- a new request ---------- */
