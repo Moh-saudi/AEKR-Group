@@ -19,7 +19,7 @@ import energy from "./img/energy.webp";
 const photos = { healthcare, tourism, living, energy };
 const app = document.querySelector("#app");
 const toastBox = document.querySelector("#toast");
-const AMBER = "#E9A020";
+const AMBER = "var(--plasma)";
 
 /* ---------- language and formatting ---------- */
 let en, locale;

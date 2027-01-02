@@ -1,0 +1,41 @@
+/* AEKR Blood: ملف التصميم الواحد. كل شاشة في أندرويد وآيفون بتقرا منه.
+   غيّر الرقم أو اللون هنا بس، وما تكتبش مقاس خط مباشر في style.css. */
+:root {
+  /* الخط */
+  --font: "Cairo Variable", Tahoma, sans-serif;
+  --text-figure:  900 30px/42px var(--font);  /* رقم الطلب والمبلغ */
+  --text-title:   900 24px/34px var(--font);  /* عنوان الشاشة */
+  --text-heading: 900 20px/30px var(--font);  /* عنوان صفحة داخلية وحروف الفصيلة */
+  --text-strong:  700 17px/26px var(--font);  /* الأزرار وأسماء البطاقات */
+  --text-body:    500 16px/26px var(--font);  /* الكلام والكتابة في الخانات */
+  --text-read:    500 16px/30px var(--font);  /* الصفحات الطويلة */
+  --text-small:   500 14px/22px var(--font);  /* الشرح وأسماء الخانات (700) */
+  --text-mini:    500 12px/18px var(--font);  /* شريط التنقل والوقت */
+
+  /* الألوان */
+  --red: #d0080f;   --red-deep: #a3060c;  --red-soft: #fdecec;
+  --ink: #3a3e42;   --muted: #5d6165;     --line: #e2e3e5;
+  --bg: #f6f6f7;    --card: #ffffff;
+  --warn: #fff3dc;  --warn-ink: #6b4300;
+  --plasma: #e9a020;  --focus: #2f7dd1;
+
+  /* المسافات */
+  --s1: 4px;  --s2: 8px;  --s3: 12px;  --s4: 16px;  --edge: 20px;  --s6: 24px;
+
+  /* الاستدارة */
+  --r-small: 12px;  --r-field: 16px;  --r-card: 24px;  --r-round: 999px;
+
+  /* الارتفاعات */
+  --touch: 48px;  --field: 52px;  --button: 52px;  --blood: 56px;
+
+  /* الحركة */
+  --press: 60ms;  --fast: 180ms;  --screen: 340ms;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* حواف الهاتف: الساعة فوق وخط الرجوع تحت */
+  --top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
+  --bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
+
+  /* أبيض دايمًا، حتى لو الهاتف على الوضع الداكن */
+  color-scheme: light;
+}

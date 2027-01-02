@@ -41,6 +41,7 @@ The main branch deploys to staging.aekrgrop.net. In Cloudflare Workers Builds se
 ## تطبيق AEKR Blood
 
 - الواجهة في `mobile/` ومدخلها `app.html`، وتعمل على الموقع في `/app`.
+- التصميم كله (مقاسات الخط والألوان والمسافات والاستدارة) في ملف واحد: `mobile/design.css`، ويطبَّق على أندرويد وآيفون معًا.
 - كل العبارات وصفحة «عننا» وسياسة الخصوصية وسطر الحقوق ومكان الشعار الرسمي في `mobile/text.js`.
 - التجربة على محاكي أندرويد: شغّل جهازًا من Device Manager في Android Studio واضبط `ANDROID_HOME` على مجلد Android SDK، ثم `npm run build` و`npm start` في نافذة، و`npm run emulator` في نافذة ثانية. الأمر يبني التطبيق ويثبّته ويفتحه على خادم جهازك.
 - نسخة المتجر: `VITE_API_ORIGIN=https://<الخادم> npm run sync` ثم البناء من Android Studio أو Xcode.
